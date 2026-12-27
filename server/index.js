@@ -133,6 +133,18 @@ async function api(req, env, url) {
     for (const id of ids) { const f = await env.DB.prepare("SELECT id FROM files WHERE id=? AND email=?").bind(id, E).first(); if (f) { await env.FILES.delete(id); await env.DB.prepare("DELETE FROM files WHERE id=?").bind(id).run() } }
     return json({ ok: true });
   }
+  if (p === "read" && m === "POST") {
+    if (!env.AI) fail(503, "קריאת מסמכים לא זמינה כרגע.");
+    const type = String(req.headers.get("x-type") || "");
+    if (!SAFE.includes(type)) fail(415, "אפשר לקרוא רק PDF או תמונה.");
+    const buf = await req.arrayBuffer();
+    if (!buf.byteLength || buf.byteLength > 6 * 1024 * 1024) fail(413, "הקובץ גדול מדי לקריאה. אפשר לצלם שוב באיכות נמוכה יותר.");
+    const day = new Date().toISOString().slice(0, 10), rk = "rl:" + E + ":" + day;
+    const used = +(await env.FILES.get(rk) || 0);
+    if (used >= READS_PER_DAY) fail(429, "הגעת למכסת הקריאות להיום. אפשר להמשיך מחר, או למלא ידנית.");
+    await env.FILES.put(rk, String(used + 1), { expirationTtl: 2 * 86400 });
+    return json(await readDoc(env, buf, type, String(req.headers.get("x-biz") ? decodeURIComponent(req.headers.get("x-biz")) : "").slice(0, 80)));
+  }
   if (p === "usage" && m === "GET") {
     const mine = await env.DB.prepare("SELECT COUNT(*) n, COALESCE(SUM(size),0) s FROM files WHERE email=?").bind(E).first(), tot = (await env.DB.prepare("SELECT COALESCE(SUM(size),0) t FROM files").first()).t;
     return json({ files: mine.n, bytes: mine.s, total: tot, max: MAXTOTAL });
@@ -164,6 +176,78 @@ async function api(req, env, url) {
   fail(404, "לא נמצא.");
 }
 
+
+const READS_PER_DAY = 60;
+const OCR_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct", OCR_BACKUP = "@cf/mistralai/mistral-small-3.1-24b-instruct";
+const TXT_MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-4-scout-17b-16e-instruct"];
+const OCR_PROMPT = "Transcribe ALL the text in this image exactly as written, line by line, keeping Hebrew text in its original Hebrew letters and numbers exactly as printed. For tables, write each row on one line with cells separated by ' | '. Output only the transcription.";
+const READ_PROMPT = (biz, t) => `Below is text transcribed from an Israeli business document (receipt, invoice, transaction invoice, check or work order). Table columns may be misaligned.
+${biz ? `The user's own business is "${biz}". ` : ""}The client is the OTHER party: the name after "התקבל מאת", "לכבוד", "עבור", "לקוח" or "שם הלקוח". If the user's business does not appear in the text, the client is the business that issued the document.
+Return ONLY one JSON object:
+{"kind": "receipt"|"invoice"|"order"|"check"|"other",
+ "client": client name copied exactly from the text,
+ "num": the document number written after "מס'" in the title (for example after "קבלה מס'"), copied exactly,
+ "date": the document date copied exactly as written (Israeli dates are DD/MM/YYYY),
+ "total": the final total amount (the largest amount, normally next to "סה\\"כ"), copied as written, never add amounts together,
+ "desc": what the money was paid for, taken from the item lines, in Hebrew, up to 8 words,
+ "method": payment method if written}
+Use null for anything not written.
+
+TEXT:
+${t}`;
+const amt = v => { const n = parseFloat(String(v ?? "").replace(/[^\d.\-]/g, "")); return isFinite(n) && n > 0 && n < 1e8 ? Math.round(n * 100) / 100 : null };
+function pdate(v) {
+  v = String(v ?? "").trim(); let m;
+  if ((m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return iso(+m[1], +m[2], +m[3]);
+  if ((m = v.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/))) { let y = +m[3]; if (y < 100) y += 2000; return iso(y, +m[2], +m[1]) }
+  return "";
+}
+function iso(y, mo, d) { if (y < 2000 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return ""; const dt = new Date(Date.UTC(y, mo - 1, d)); return dt.getUTCDate() === d ? dt.toISOString().slice(0, 10) : "" }
+function parseRead(r, text) {
+  let o = r;
+  if (typeof o !== "object" || !o) { const m = String(o ?? "").match(/\{[\s\S]*\}/); if (!m) return null; try { o = JSON.parse(m[0]) } catch { try { o = JSON.parse(m[0].replace(/,\s*}/g, "}")) } catch { return null } } }
+  const s = (v, n) => v == null || v === "null" ? "" : String(v).trim().slice(0, n);
+  let total = amt(o.total);
+  // The total must really appear in the document text; otherwise leave it empty rather than guess.
+  if (total != null && text) { const nums = (text.match(/\d[\d,]*(?:\.\d+)?/g) || []).map(amt).filter(x => x != null); if (!nums.some(x => Math.abs(x - total) < 0.01)) total = null }
+  return { kind: s(o.kind, 10), client: s(o.client, 80), num: s(o.num, 30).replace(/^[^\w\d]+/, "").replace(/^\d{9}$/, x => /עוסק|ח\.?פ|ח"פ/.test(text || "") ? "" : x), date: pdate(o.date), total, desc: s(o.desc, 120), method: s(o.method, 40) };
+}
+async function aiText(env, md, msgs, max) { const r = await env.AI.run(md, { messages: msgs, max_tokens: max }); return r.response ?? r.choices?.[0]?.message?.content ?? "" }
+async function readDoc(env, buf, type, biz) {
+  let text = "";
+  if (type === "application/pdf") {
+    try {
+      const r = await env.AI.toMarkdown([{ name: "doc.pdf", blob: new Blob([buf], { type }) }]);
+      text = String((Array.isArray(r) ? r[0] : r)?.data || "");
+    } catch (e) { console.error(e) }
+    if (text.replace(/\s/g, "").length < 15) fail(422, "לא הצלחתי לקרוא טקסט מה-PDF. אפשר לצלם את המסמך ולהעלות תמונה.");
+  } else {
+    const b = new Uint8Array(buf); let bs = "";
+    for (let i = 0; i < b.length; i += 8192) bs += String.fromCharCode(...b.subarray(i, i + 8192));
+    const msgs = [{ role: "user", content: [{ type: "text", text: OCR_PROMPT }, { type: "image_url", image_url: { url: `data:${type};base64,` + btoa(bs) } }] }];
+    for (const md of [OCR_MODEL, OCR_BACKUP]) { try { text = String(await aiText(env, md, msgs, 1500)); if (text.replace(/\s/g, "").length >= 15) break } catch (e) { console.error(e) } }
+    if (text.replace(/\s/g, "").length < 15) fail(422, "לא הצלחתי לקרוא טקסט מהתמונה. כדאי לצלם שוב, קרוב יותר ובאור טוב.");
+  }
+  text = text.slice(0, 12000);
+  for (const md of TXT_MODELS) {
+    try { const o = parseRead(await aiText(env, md, [{ role: "user", content: READ_PROMPT(biz, text) }], 400), text); if (o) return o } catch (e) { console.error(e) }
+  }
+  fail(502, "לא הצלחתי לקרוא את המסמך הפעם. אפשר לנסות שוב או למלא ידנית.");
+}
+
+// Static images (icons, screenshots) live in the repo's public/ folder.
+const PUB_URL = "https://raw.githubusercontent.com/s0586002009-create/nihul-avodot/main/public/";
+const PUB_TYPES = { woff2: "font/woff2", png: "image/png", webp: "image/webp", svg: "image/svg+xml", jpg: "image/jpeg" };
+async function pub(name) {
+  const ext = name.split(".").pop();
+  const r = await fetch(PUB_URL + name, { cf: { cacheTtl: 3600, cacheEverything: true } });
+  if (!r.ok) return new Response("לא נמצא", { status: 404 });
+  return new Response(r.body, { headers: { ...SEC, "content-type": PUB_TYPES[ext], "cache-control": "public, max-age=86400", ...(ext === "svg" ? { "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'" } : {}) } });
+}
+const MANIFEST = JSON.stringify({ name: "ניהול עבודות", short_name: "ניהול עבודות", lang: "he", dir: "rtl", start_url: "/", scope: "/", display: "standalone", background_color: "#0e3b37", theme_color: "#0e3b37",
+  icons: [{ src: "/a/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/a/icon-512.png", sizes: "512x512", type: "image/png" }, { src: "/a/icon-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] });
+const SW = "self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>new Response('<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width\"><body dir=rtl style=\"font-family:Arial;text-align:center;padding:60px\"><h1>אין חיבור לאינטרנט</h1><p>המערכת שומרת הכול באתר, ולכן צריך חיבור. נסו שוב כשהחיבור יחזור.</p>',{headers:{'content-type':'text/html; charset=utf-8'}})))});";
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -173,6 +257,9 @@ export default {
         const page = await appHtml(env); if (!page) return new Response("<!doctype html><meta charset=utf-8><body dir=rtl style=\"font-family:Arial;text-align:center;padding:60px\"><h1>האתר בהקמה</h1><p>נסו שוב בעוד כמה דקות.</p>", { status: 503, headers: { "content-type": "text/html; charset=utf-8" } });
         return new Response(page, { headers: { ...SEC, "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; object-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" } });
       }
+      if (url.pathname === "/manifest.webmanifest") return new Response(MANIFEST, { headers: { "content-type": "application/manifest+json; charset=utf-8", "cache-control": "public, max-age=3600" } });
+      if (url.pathname === "/sw.js") return new Response(SW, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } });
+      if (/^\/a\/[a-z0-9-]+\.(png|webp|svg|jpg|woff2)$/.test(url.pathname)) return await pub(url.pathname.slice(3));
       if (url.pathname === "/privacy") return new Response('<!doctype html><html lang=he dir=rtl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>מדיניות פרטיות – ניהול עבודות</title><body style="font-family:Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.7;color:#222"><h1>מדיניות פרטיות – ניהול עבודות</h1><p>האתר משמש לניהול עבודות, משימות וקבלות אישיות.</p><h2>מה נשמר</h2><p>בכניסה עם Google נשמרים רק כתובת המייל והשם שלך, כדי לזהות אותך. הנתונים שאתה מזין (עבודות, משימות, הגדרות וקבצים שאתה מעלה) נשמרים בשרת האתר, בחשבון נפרד שרק אתה יכול לראות.</p><h2>מה לא עושים</h2><p>האתר אינו ניגש לדרייב, למייל או ליומן שלך, אינו מוכר מידע ואינו מעביר אותו לאף גורם. אין פרסומות ואין מעקב.</p><h2>מחיקה</h2><p>אפשר למחוק כל נתון מתוך המערכת, ולבקש ממנהל האתר למחוק את החשבון כולו.</p></body></html>', { headers: { ...SEC, "content-type": "text/html; charset=utf-8" } });
       if (url.pathname === "/favicon.ico") return new Response(null, { status: 204 });
       return new Response("לא נמצא", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
