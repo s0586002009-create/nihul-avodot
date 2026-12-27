@@ -172,6 +172,13 @@ async function api(req, env, url) {
     await sput(env, rk, String(n + 1), 2 * 86400);
     return json({ sent: await pushAll(env, E, { t: "ניהול עבודות", b: "ההתראות עובדות. כך תיראה התזכורת של הבוקר.", u: "/", tag: "test" }) });
   }
+  if (p === "sheet" && m === "GET") return json({ token: await sget(env, "st:" + E) });
+  if (p === "sheet/on" && m === "POST") {
+    const old = await sget(env, "st:" + E); if (old) await sdel(env, "sk:" + old);
+    const t = rnd(24); await sput(env, "st:" + E, t); await sput(env, "sk:" + t, E);
+    return json({ token: t });
+  }
+  if (p === "sheet/off" && m === "POST") { const old = await sget(env, "st:" + E); if (old) await sdel(env, "sk:" + old); await sdel(env, "st:" + E); return json({ ok: true }) }
   if (p === "usage" && m === "GET") {
     const mine = await env.DB.prepare("SELECT COUNT(*) n, COALESCE(SUM(size),0) s FROM files WHERE email=?").bind(E).first(), tot = (await env.DB.prepare("SELECT COALESCE(SUM(size),0) t FROM files").first()).t;
     return json({ files: mine.n, bytes: mine.s, total: tot, max: MAXTOTAL });
@@ -336,6 +343,35 @@ async function morningRun(env) {
   }
 }
 
+
+// ---------- Live Google Sheets link (opt-in): a secret per-user URL that returns CSV for IMPORTDATA ----------
+const csvCell = v => { v = v == null ? "" : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v };
+const dmy = d => /^\d{4}-\d{2}-\d{2}/.test(d || "") ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : "";
+const SHEET_KINDS = ["jobs", "tasks", "receipts", "payments"];
+function sheetCsv(d, kind) {
+  const jobs = Array.isArray(d.jobs) ? d.jobs : [], st = id => (d.stages || []).find(x => x.id === id), of = id => (d.offers || []).find(x => x.id === id), today = ilNow().date;
+  const place = j => { const r = st(j.stage)?.role; return r === "paid" ? "ארכיון" : r === "unpaid" ? "הסתיים ולא שולם" : of(j.offer)?.role === "lost" ? "הצעה שלא נסגרה" : "פעילה" };
+  const paid = j => st(j.stage)?.role === "paid" || (!!j.balDate && j.balDate <= today);
+  const num = v => v == null || v === "" || isNaN(+v) ? "" : +v, yn = b => b ? "כן" : "לא", line = t => String(t || "").split("\n")[0];
+  let rows;
+  if (kind === "jobs") rows = [["מוסד", "איש קשר", "עבודה", "מקום", "שלב", "מצב הצעה", "תאריך פנייה", "דד ליין", "מחיר", "מקדמה", "תאריך מקדמה", "יתרה לתשלום", "נשלחה דרישת תשלום", "תאריך תשלום היתרה", "נשלחה קבלה", "הערות"],
+    ...jobs.map(j => [j.org, j.contact, j.req, place(j), st(j.stage)?.name || "", of(j.offer)?.name || "", dmy(j.inquiry), dmy(j.deadline), num(j.price), num(j.advSum), dmy(j.advDate), paid(j) ? 0 : num((+j.price || 0) - (+j.advSum || 0)), yn(j.demand), dmy(j.balDate), yn(j.receipt), j.notes])];
+  else if (kind === "tasks") { const P = { high: "דחוף", normal: "רגיל", low: "לא דחוף" }; rows = [["משימה", "תאריך יעד", "דחיפות", "בוצעה", "תאריך סיום", "עבודה קשורה", "הערות"], ...(d.tasks || []).map(t => { const j = jobs.find(x => x.id === t.job); return [t.title, dmy(t.due), P[t.prio] || "רגיל", yn(t.done), dmy(t.doneAt), j ? [j.org, line(j.req)].filter(Boolean).join(" - ") : "", t.notes] })] }
+  else if (kind === "receipts") rows = [["תאריך", "לקוח", "מספר קבלה", "סכום", "הכסף בבנק", "תאריך בבנק", "הערות", "שם הקובץ"], ...(d.receipts || []).map(r => [dmy(r.date), r.client, r.num, num(r.sum), yn(r.bank), dmy(r.bankDate), r.notes, r.fname])];
+  else { rows = [["תאריך", "מוסד", "עבודה", "סוג", "סכום"]]; for (const j of jobs) { if (+j.advSum) rows.push([dmy(j.advDate), j.org, line(j.req), "מקדמה", +j.advSum]); const g = (+j.price || 0) - (+j.advSum || 0); if (paid(j) && g > 0) rows.push([dmy(j.balDate), j.org, line(j.req), "יתרה", g]) } }
+  return rows.map(r => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+async function sheetServe(env, token, kind) {
+  if (!/^[\w-]{30,50}$/.test(token) || !SHEET_KINDS.includes(kind)) return new Response("לא נמצא", { status: 404 });
+  const email = await sget(env, "sk:" + token);
+  if (!email) return new Response("הקישור בוטל. אפשר ליצור קישור חדש בהגדרות האתר.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+  const u = await env.DB.prepare("SELECT status FROM users WHERE email=?").bind(email).first();
+  if (!u || u.status === "blocked") return new Response("אין גישה", { status: 403 });
+  const row = await env.DB.prepare("SELECT json FROM data WHERE email=?").bind(email).first();
+  let d = {}; try { d = row ? JSON.parse(row.json) : {} } catch {}
+  return new Response(sheetCsv(d, kind), { headers: { "content-type": "text/csv; charset=utf-8", "cache-control": "private, max-age=300", "x-robots-tag": "noindex", ...SEC } });
+}
+
 // Static images (icons, screenshots) live in the repo's public/ folder.
 const PUB_URL = "https://raw.githubusercontent.com/s0586002009-create/nihul-avodot/main/public/";
 const PUB_TYPES = { woff2: "font/woff2", png: "image/png", webp: "image/webp", svg: "image/svg+xml", jpg: "image/jpeg" };
@@ -362,6 +398,7 @@ export default {
         const page = await appHtml(env); if (!page) return new Response("<!doctype html><meta charset=utf-8><body dir=rtl style=\"font-family:Arial;text-align:center;padding:60px\"><h1>האתר בהקמה</h1><p>נסו שוב בעוד כמה דקות.</p>", { status: 503, headers: { "content-type": "text/html; charset=utf-8" } });
         return new Response(page, { headers: { ...SEC, "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; object-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" } });
       }
+      { const sm = url.pathname.match(/^\/s\/([\w-]+)\/(\w+)\.csv$/); if (sm) return await sheetServe(env, sm[1], sm[2]) }
       if (url.pathname === "/manifest.webmanifest") return new Response(MANIFEST, { headers: { "content-type": "application/manifest+json; charset=utf-8", "cache-control": "public, max-age=3600" } });
       if (url.pathname === "/sw.js") return new Response(SW, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } });
       if (/^\/a\/[a-z0-9-]+\.(png|webp|svg|jpg|woff2)$/.test(url.pathname)) return await pub(url.pathname.slice(3));
