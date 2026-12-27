@@ -1,0 +1,13 @@
+{
+  "name": "nihul-avodot",
+  "main": "server/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Not secret: these ids only point at the storage in the site's own Cloudflare account.
+  "d1_databases": [{ "binding": "DB", "database_name": "nihul", "database_id": "50161b58-3013-4e2b-86c2-3dbca9cb3229", "migrations_dir": "migrations" }],
+  "kv_namespaces": [{ "binding": "FILES", "id": "0330403bd5524300b299a6aa384beba2" }],
+  "vars": { "GOOGLE_CLIENT_ID": "325961053269-k5kl79u4sb2keqnled0kq39fd7j2e0j4.apps.googleusercontent.com" }
+  // OWNER_EMAIL (the main manager) is set only in Cloudflare, not here.
+  // Secret (only in Cloudflare, never here): SESSION_KEY
+}
