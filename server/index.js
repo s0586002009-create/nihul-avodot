@@ -7,7 +7,7 @@ async function appHtml(env) {
   try {
     const r = await fetch(env.APP_URL || APP_URL, { cf: { cacheTtl: 300 } });
     const t = r.ok ? await r.text() : "";
-    if (t.includes("nihul-api")) { APP = t; appAt = Date.now(); await env.FILES.put("__app", t); return APP }
+    if (t.includes("nihul-api")) { const changed = t !== APP; APP = t; appAt = Date.now(); if (changed && await env.FILES.get("__app") !== t) await env.FILES.put("__app", t); return APP }
   } catch {}
   return APP || await env.FILES.get("__app") || "";
 }
@@ -140,10 +140,37 @@ async function api(req, env, url) {
     const buf = await req.arrayBuffer();
     if (!buf.byteLength || buf.byteLength > 6 * 1024 * 1024) fail(413, "הקובץ גדול מדי לקריאה. אפשר לצלם שוב באיכות נמוכה יותר.");
     const day = new Date().toISOString().slice(0, 10), rk = "rl:" + E + ":" + day;
-    const used = +(await env.FILES.get(rk) || 0);
+    const used = +(await sget(env, rk) || 0);
     if (used >= READS_PER_DAY) fail(429, "הגעת למכסת הקריאות להיום. אפשר להמשיך מחר, או למלא ידנית.");
-    await env.FILES.put(rk, String(used + 1), { expirationTtl: 2 * 86400 });
+    await sput(env, rk, String(used + 1), 2 * 86400);
     return json(await readDoc(env, buf, type, String(req.headers.get("x-biz") ? decodeURIComponent(req.headers.get("x-biz")) : "").slice(0, 80)));
+  }
+  if (p === "push/key" && m === "GET") return json({ key: (await vapidKeys(env)).pub });
+  if (p === "push/sub" && m === "POST") {
+    const b = await body(req, 5000), sub = b.sub || {};
+    if (!PUSH_HOSTS.test(String(sub.endpoint || "")) || String(sub.endpoint).length > 800 || !sub.keys || !/^[\w-]{80,100}$/.test(sub.keys.p256dh || "") || !/^[\w-]{16,30}$/.test(sub.keys.auth || "")) fail(400, "המכשיר הזה לא נתמך להתראות.");
+    const subs = (await sget(env, "ps:" + E, true) || []).filter(x => x.endpoint !== sub.endpoint);
+    subs.unshift({ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } });
+    await sput(env, "ps:" + E, subs.slice(0, 6));
+    return json({ ok: true });
+  }
+  if (p === "push/unsub" && m === "POST") {
+    const b = await body(req, 2000), subs = (await sget(env, "ps:" + E, true) || []).filter(x => x.endpoint !== b.endpoint);
+    if (subs.length) await sput(env, "ps:" + E, subs); else await sdel(env, "ps:" + E);
+    return json({ ok: true });
+  }
+  if (p === "push/plan" && m === "POST") {
+    const b = await body(req, 30000), pl = b.plan || {}, d = {};
+    for (const [k, v] of Object.entries(pl.d || {}).slice(0, 31)) if (/^\d{4}-\d{2}-\d{2}$/.test(k) && v) d[k] = { t: String(v.t || "ניהול עבודות").slice(0, 60), b: String(v.b || "").slice(0, 400), u: "/" };
+    const h = Math.max(5, Math.min(22, Math.floor(+pl.h || 7)));
+    if (Object.keys(d).length) await sput(env, "pp:" + E, { h, d }); else await sdel(env, "pp:" + E);
+    return json({ ok: true });
+  }
+  if (p === "push/test" && m === "POST") {
+    const day = new Date().toISOString().slice(0, 10), rk = "pt:" + E + ":" + day, n = +(await sget(env, rk) || 0);
+    if (n >= 10) fail(429, "נשלחו היום מספיק התראות ניסיון.");
+    await sput(env, rk, String(n + 1), 2 * 86400);
+    return json({ sent: await pushAll(env, E, { t: "ניהול עבודות", b: "ההתראות עובדות. כך תיראה התזכורת של הבוקר.", u: "/", tag: "test" }) });
   }
   if (p === "usage" && m === "GET") {
     const mine = await env.DB.prepare("SELECT COUNT(*) n, COALESCE(SUM(size),0) s FROM files WHERE email=?").bind(E).first(), tot = (await env.DB.prepare("SELECT COALESCE(SUM(size),0) t FROM files").first()).t;
@@ -177,7 +204,7 @@ async function api(req, env, url) {
 }
 
 
-const READS_PER_DAY = 60;
+const READS_PER_DAY = 15;
 const OCR_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct", OCR_BACKUP = "@cf/mistralai/mistral-small-3.1-24b-instruct";
 const TXT_MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-4-scout-17b-16e-instruct"];
 const OCR_PROMPT = "Transcribe ALL the text in this image exactly as written, line by line, keeping Hebrew text in its original Hebrew letters and numbers exactly as printed. For tables, write each row on one line with cells separated by ' | '. Output only the transcription.";
@@ -212,7 +239,7 @@ function parseRead(r, text) {
   if (total != null && text) { const nums = (text.match(/\d[\d,]*(?:\.\d+)?/g) || []).map(amt).filter(x => x != null); if (!nums.some(x => Math.abs(x - total) < 0.01)) total = null }
   return { kind: s(o.kind, 10), client: s(o.client, 80), num: s(o.num, 30).replace(/^[^\w\d]+/, "").replace(/^\d{9}$/, x => /עוסק|ח\.?פ|ח"פ/.test(text || "") ? "" : x), date: pdate(o.date), total, desc: s(o.desc, 120), method: s(o.method, 40) };
 }
-async function aiText(env, md, msgs, max) { const r = await env.AI.run(md, { messages: msgs, max_tokens: max }); return r.response ?? r.choices?.[0]?.message?.content ?? "" }
+async function aiText(env, md, msgs, max) { let r; try { r = await env.AI.run(md, { messages: msgs, max_tokens: max }) } catch (e) { if (/4006|neuron|daily|quota|allocation/i.test(String(e && e.message || e))) fail(429, "קריאת המסמכים באתר הגיעה למכסה היומית. אפשר למלא ידנית, ומחר זה יחזור לעבוד."); throw e } return r.response ?? r.choices?.[0]?.message?.content ?? "" }
 async function readDoc(env, buf, type, biz) {
   let text = "";
   if (type === "application/pdf") {
@@ -225,14 +252,88 @@ async function readDoc(env, buf, type, biz) {
     const b = new Uint8Array(buf); let bs = "";
     for (let i = 0; i < b.length; i += 8192) bs += String.fromCharCode(...b.subarray(i, i + 8192));
     const msgs = [{ role: "user", content: [{ type: "text", text: OCR_PROMPT }, { type: "image_url", image_url: { url: `data:${type};base64,` + btoa(bs) } }] }];
-    for (const md of [OCR_MODEL, OCR_BACKUP]) { try { text = String(await aiText(env, md, msgs, 1500)); if (text.replace(/\s/g, "").length >= 15) break } catch (e) { console.error(e) } }
+    for (const md of [OCR_MODEL, OCR_BACKUP]) { try { text = String(await aiText(env, md, msgs, 1500)); if (text.replace(/\s/g, "").length >= 15) break } catch (e) { if (e instanceof Fail) throw e; console.error(e) } }
     if (text.replace(/\s/g, "").length < 15) fail(422, "לא הצלחתי לקרוא טקסט מהתמונה. כדאי לצלם שוב, קרוב יותר ובאור טוב.");
   }
   text = text.slice(0, 12000);
   for (const md of TXT_MODELS) {
-    try { const o = parseRead(await aiText(env, md, [{ role: "user", content: READ_PROMPT(biz, text) }], 400), text); if (o) return o } catch (e) { console.error(e) }
+    try { const o = parseRead(await aiText(env, md, [{ role: "user", content: READ_PROMPT(biz, text) }], 400), text); if (o) return o } catch (e) { if (e instanceof Fail) throw e; console.error(e) }
   }
   fail(502, "לא הצלחתי לקרוא את המסמך הפעם. אפשר לנסות שוב או למלא ידנית.");
+}
+
+
+
+// Small values (counters, push devices and plans) live in D1: the free plan allows far more writes there than in KV.
+let kvReady = false;
+async function sdb(env) { if (!kvReady) { await env.DB.exec("CREATE TABLE IF NOT EXISTS kv2 (k TEXT PRIMARY KEY, v TEXT NOT NULL, exp INTEGER)"); kvReady = true } return env.DB }
+async function sget(env, k, json) { const r = await (await sdb(env)).prepare("SELECT v, exp FROM kv2 WHERE k=?").bind(k).first(); if (!r || (r.exp && r.exp < Date.now())) return null; return json ? JSON.parse(r.v) : r.v }
+async function sput(env, k, v, ttl) { await (await sdb(env)).prepare("INSERT INTO kv2 (k,v,exp) VALUES (?,?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, exp=excluded.exp").bind(k, typeof v === "string" ? v : JSON.stringify(v), ttl ? Date.now() + ttl * 1000 : null).run() }
+async function sdel(env, k) { await (await sdb(env)).prepare("DELETE FROM kv2 WHERE k=?").bind(k).run() }
+// ---------- Web Push (RFC 8291 aes128gcm + VAPID). Keys are made once and kept in KV. ----------
+const PUSH_HOSTS = /^https:\/\/(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|push\.services\.mozilla\.com|web\.push\.apple\.com|[\w-]+\.notify\.windows\.com)\//;
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length } return o };
+async function hmacB(key, data) { const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); return new Uint8Array(await crypto.subtle.sign("HMAC", k, data)) }
+async function hkdf(salt, ikm, info, len) { const prk = await hmacB(salt, ikm); return (await hmacB(prk, cat(info, new Uint8Array([1])))).slice(0, len) }
+async function vapidKeys(env) {
+  let v = await env.FILES.get("__vapid", "json");
+  if (!v) {
+    const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    v = { pub: b64u(await crypto.subtle.exportKey("raw", kp.publicKey)), jwk: await crypto.subtle.exportKey("jwk", kp.privateKey) };
+    await env.FILES.put("__vapid", JSON.stringify(v));
+  }
+  return v;
+}
+async function encryptPush(sub, payload) {
+  const ua = unb64u(sub.keys.p256dh), auth = unb64u(sub.keys.auth);
+  const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const as = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", ua, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, eph.privateKey, 256));
+  const ikm = await hkdf(auth, shared, cat(te.encode("WebPush: info\0"), ua, as), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, te.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(salt, ikm, te.encode("Content-Encoding: nonce\0"), 12);
+  const key = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, key, cat(te.encode(payload), new Uint8Array([2]))));
+  const head = new Uint8Array(21); head.set(salt); new DataView(head.buffer).setUint32(16, 4096); head[20] = 65;
+  return cat(head, as, ct);
+}
+async function vapidAuth(env, endpoint) {
+  const v = await vapidKeys(env), u = new URL(endpoint);
+  const h = b64u(te.encode(JSON.stringify({ typ: "JWT", alg: "ES256" }))), c = b64u(te.encode(JSON.stringify({ aud: u.origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "https://nihul-avodot.chemed.workers.dev/" })));
+  const k = await crypto.subtle.importKey("jwk", v.jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, k, te.encode(h + "." + c));
+  return `vapid t=${h}.${c}.${b64u(sig)}, k=${v.pub}`;
+}
+async function sendPush(env, sub, msg) {
+  const r = await fetch(sub.endpoint, { method: "POST", headers: { "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: "43200", urgency: "normal", authorization: await vapidAuth(env, sub.endpoint) }, body: await encryptPush(sub, JSON.stringify(msg)) });
+  return r.status;
+}
+async function pushAll(env, email, msg) {
+  const subs = await sget(env, "ps:" + email, true) || [];
+  let sent = 0; const keep = [];
+  for (const s of subs) { let st = 0; try { st = await sendPush(env, s, msg) } catch (e) { console.error(e) } if (st >= 200 && st < 300) sent++; if (st !== 404 && st !== 410) keep.push(s) }
+  if (keep.length !== subs.length) { if (keep.length) await sput(env, "ps:" + email, keep); else await sdel(env, "ps:" + email) }
+  return sent;
+}
+const ilNow = () => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map(x => [x.type, x.value])); return { date: `${p.year}-${p.month}-${p.day}`, hour: +p.hour } };
+async function morningRun(env) {
+  const now = ilNow(), db = await sdb(env);
+  if (now.hour === 3) await db.prepare("DELETE FROM kv2 WHERE exp IS NOT NULL AND exp < ?").bind(Date.now()).run();
+  const rows = (await db.prepare("SELECT k FROM kv2 WHERE k LIKE 'ps:%'").all()).results || [];
+  for (const row of rows) {
+    const email = row.k.slice(3);
+    try {
+      const plan = await sget(env, "pp:" + email, true);
+      if (!plan || plan.h !== now.hour || !plan.d || !plan.d[now.date]) continue;
+      if (await sget(env, "pd:" + email) === now.date) continue;
+      const u = await env.DB.prepare("SELECT status FROM users WHERE email=?").bind(email).first();
+      if (!u || (u.status !== "active" && email !== String(env.OWNER_EMAIL || "").toLowerCase())) continue;
+      await sput(env, "pd:" + email, now.date, 3 * 86400);
+      await pushAll(env, email, { ...plan.d[now.date], tag: "morning" });
+    } catch (e) { console.error(e) }
+  }
 }
 
 // Static images (icons, screenshots) live in the repo's public/ folder.
@@ -246,9 +347,13 @@ async function pub(name) {
 }
 const MANIFEST = JSON.stringify({ name: "ניהול עבודות", short_name: "ניהול עבודות", lang: "he", dir: "rtl", start_url: "/", scope: "/", display: "standalone", background_color: "#0e3b37", theme_color: "#0e3b37",
   icons: [{ src: "/a/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/a/icon-512.png", sizes: "512x512", type: "image/png" }, { src: "/a/icon-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] });
-const SW = "self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>new Response('<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width\"><body dir=rtl style=\"font-family:Arial;text-align:center;padding:60px\"><h1>אין חיבור לאינטרנט</h1><p>המערכת שומרת הכול באתר, ולכן צריך חיבור. נסו שוב כשהחיבור יחזור.</p>',{headers:{'content-type':'text/html; charset=utf-8'}})))});";
+const SW = `self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>new Response('<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><body dir=rtl style="font-family:Arial;text-align:center;padding:60px"><h1>אין חיבור לאינטרנט</h1><p>המערכת שומרת הכול באתר, ולכן צריך חיבור. נסו שוב כשהחיבור יחזור.</p>',{headers:{'content-type':'text/html; charset=utf-8'}})))});
+self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch(x){d={b:e.data?e.data.text():''}}e.waitUntil(self.registration.showNotification(d.t||'ניהול עבודות',{body:d.b||'',icon:'/a/icon-192.png',badge:'/a/badge.png',dir:'rtl',lang:'he',tag:d.tag||'nihul',data:{u:d.u||'/'}}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs){if(c.url.startsWith(self.location.origin)&&'focus' in c)return c.focus()}return self.clients.openWindow(e.notification.data&&e.notification.data.u||'/')}))});`;
 
 export default {
+  async scheduled(event, env, ctx) { ctx.waitUntil(morningRun(env)) },
   async fetch(req, env) {
     const url = new URL(req.url);
     try {

@@ -126,6 +126,20 @@ input.ai,select.ai,textarea.ai{background:#fff6d6;border-color:#d9a634}
 }
 @media print{.bnav,.fab{display:none!important}}
 @media(max-width:760px){body.menu::before{content:"";position:fixed;inset:0;background:#0007;z-index:29}body.menu .fab{display:none}body.menu .side{box-shadow:none}}
+/* bell, weekly, monthly */
+.bell{position:relative;padding:6px 9px;line-height:0}.bell svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.bell i{position:absolute;top:-5px;inset-inline-start:-5px;font-style:normal;font-size:11px;line-height:17px;min-width:17px;padding:0 4px;border-radius:9px;background:var(--rd);color:#fff;font-weight:700}
+.bellp{width:min(560px,94vw)}.bellp .bd{max-height:70vh;overflow:auto}
+.nrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln)}.nrow:last-of-type{border:0}
+.nrow .t{flex:1;min-width:0}.nrow b{display:block;font-size:15px}.nrow small{display:block;color:var(--mut);font-size:13.5px}
+.nd{width:9px;height:9px;border-radius:50%;flex:none;background:var(--ln)}.lv3 .nd{background:var(--rd)}.lv2 .nd{background:var(--am)}.lv1 .nd{background:var(--pr)}
+.nfoot{margin-top:12px;font-size:13.5px}
+.wsum,.mrep{border-inline-start:4px solid var(--pr)}
+.wh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.wg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}.wg div{background:var(--sf2);border-radius:10px;padding:10px 12px}.wg b{display:block;font-size:21px}.wg span{font-size:13.5px;color:var(--mut)}
+.mrep .btns{margin-top:10px}
+@media(max-width:760px){.wg{grid-template-columns:1fr 1fr}.wg div:last-child{grid-column:1/-1}.top .bell{order:2}}
+.pushst{font-size:14px;margin:6px 0}.pushst.ok{color:var(--gr)}.pushst.no{color:var(--rd)}
 </style><style>@font-face{font-family:"Frank Ruhl Libre";src:url(/a/frank.woff2) format("woff2");font-weight:300 900;font-display:swap}
 @font-face{font-family:"Assistant";src:url(/a/assistant.woff2) format("woff2");font-weight:200 800;font-display:swap}
 body.land{display:block;background:#eef3f1;color:#14302d;font:17px/1.6 "Assistant",Arial,sans-serif;--deep:#0e3b37;--deep2:#164b46;--ink:#14302d;--mut:#4f6662;--line:#cbd8d3;--stamp:#b4580c;--paper:#fbfcfb}
@@ -215,7 +229,7 @@ body.land{display:block;background:#eef3f1;color:#14302d;font:17px/1.6 "Assistan
 @media(max-width:480px){.l-wrap{padding:0 18px}.slip dd{font-size:17px}.steps li{font-size:12.5px}.l-g{width:100%;justify-content:center}.l-lead{font-size:18px}}
 </style><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0e3b37"><link rel="apple-touch-icon" href="/a/icon-192.png"><meta name="description" content="ניהול עבודות, תשלומים, חשבונות עסקה, קבלות ומשימות לעצמאים. כניסה עם חשבון גוגל."></head><body>
 <nav class="side" aria-label="ניווט"><div class="brand">ניהול עבודות<small>ומשימות</small></div><div id="nav" style="display:contents"></div></nav>
-<div class="wrap"><header class="top"><button class="btn p" data-act="addmenu">+ חדש</button><div class="srch"><input id="gs" type="search" placeholder="חיפוש בכל המערכת (Ctrl+K)" aria-label="חיפוש בכל המערכת" autocomplete="off"><div class="res" hidden></div></div><span class="gap"></span><span id="sync" class="sync" hidden></span><button class="btn" id="undo" data-act="undo">ביטול פעולה</button></header><main></main></div>
+<div class="wrap"><header class="top"><button class="btn p" data-act="addmenu">+ חדש</button><div class="srch"><input id="gs" type="search" placeholder="חיפוש בכל המערכת (Ctrl+K)" aria-label="חיפוש בכל המערכת" autocomplete="off"><div class="res" hidden></div></div><span class="gap"></span><span id="sync" class="sync" hidden></span><button class="btn bell" id="bell" data-act="bell" aria-label="התראות"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg><i hidden></i></button><button class="btn" id="undo" data-act="undo">ביטול פעולה</button></header><main></main></div>
 <div id="toast" class="toast" role="status" hidden></div><input type="file" id="file" hidden><input type="file" id="files" multiple accept=".pdf,image/png,image/jpeg,image/webp,image/gif" hidden><img id="pr" alt="">
 <script>window.NIHUL_WEB=true;(()=>{const mk=(ok,no)=>new Proxy({},{get:(_,k)=>k==='withSuccessHandler'?f=>mk(f,no):k==='withFailureHandler'?f=>mk(ok,f):(...a)=>{window.__webcall(k,a).then(r=>ok&&ok(r),e=>no&&no(e))}});window.google={script:{run:mk()}}})()</script><script>'use strict';
 const WEB=!!window.NIHUL_WEB;
@@ -263,7 +277,7 @@ const TPL=()=>[
  {id:'ready',name:'העבודה מוכנה',text:'שלום {איש קשר},\nהעבודה עבור {מוסד} מוכנה: {עבודה}.\nאשמח לשמוע אם הכול לשביעות רצונכם.'}];
 const num=v=>{if(v===''||v==null)return null;const n=typeof v==='number'?v:parseFloat(String(v).replace(/[^\d.\-]/g,''));return isFinite(n)?n:null};
 const str=v=>v==null?'':String(v);
-const blank=()=>({v:1,jobs:[],tasks:[],orgs:[],receipts:[],invoices:[],trash:[],biz:mkBiz({}),offers:OFFERS(),stages:STAGES(),tpl:TPL(),set:{theme:'light',lastBackup:'',changed:false,rem:{daily:false,weekly:false,cal:false,hour:7},restDays:[]}});
+const blank=()=>({v:1,jobs:[],tasks:[],orgs:[],receipts:[],invoices:[],trash:[],biz:mkBiz({}),offers:OFFERS(),stages:STAGES(),tpl:TPL(),set:{theme:'light',lastBackup:'',changed:false,rem:{daily:false,weekly:false,monthly:false,cal:false,hour:7},restDays:[]}});
 const mkJob=o=>({id:str(o.id)||uid(),org:str(o.org).trim(),contact:str(o.contact).trim(),inquiry:okDate(o.inquiry),req:str(o.req),price:num(o.price),offer:str(o.offer),offerAt:okDate(o.offerAt),deadline:okDate(o.deadline),stage:str(o.stage),advSum:num(o.advSum),advDate:okDate(o.advDate),demand:!!o.demand,demandAt:okDate(o.demandAt),balDate:okDate(o.balDate),balAuto:!!o.balAuto,receipt:!!o.receipt,notes:str(o.notes),sample:!!o.sample});
 const mkRc=o=>({id:str(o.id)||uid(),date:okDate(o.date),sum:num(o.sum),client:str(o.client).trim(),num:str(o.num).trim(),bank:!!o.bank,bankDate:okDate(o.bankDate),job:str(o.job),notes:str(o.notes),file:str(o.file),fname:str(o.fname),fsize:num(o.fsize)||0,ftype:str(o.ftype)});
 const BIZ=WEB?{name:'',taxId:'',phone:'',email:'',bank:'',branch:'',account:'',holder:'',legal:'העסק פטור ממע"מ לפי סעיף 31(3) לחוק מע"מ.\nקבלה כדין תופק ותישלח מיד עם קבלת התשלום בפועל.'}:{};
@@ -276,7 +290,7 @@ function norm(x){if(!x||!Array.isArray(x.jobs)||!Array.isArray(x.tasks))throw Er
   b.jobs=x.jobs.map(mkJob);b.tasks=x.tasks.map(mkTask);const ar=k=>Array.isArray(x[k])?x[k]:[];b.receipts=ar('receipts').map(mkRc);b.invoices=ar('invoices').map(mkInv);b.trash=ar('trash').map(str);b.biz=mkBiz(x.biz||{});
   b.orgs=(Array.isArray(x.orgs)?x.orgs:[]).map(o=>({name:str(o.name),phone:str(o.phone),email:str(o.email),notes:str(o.notes)}));
   b.tpl.forEach(t=>{const y=(x.tpl||[]).find(z=>z.id===t.id);if(y)t.text=str(y.text)});
-  const s=x.set||{};const rm=s.rem||{};b.set={theme:s.theme==='dark'?'dark':'light',lastBackup:okDate(s.lastBackup),changed:!!s.changed,rem:{daily:!!rm.daily,weekly:!!rm.weekly,cal:!!rm.cal,hour:Math.max(5,Math.min(22,Math.floor(num(rm.hour)||7)))},restDays:(Array.isArray(s.restDays)?s.restDays:[]).map(okDate).filter(Boolean)};return b}
+  const s=x.set||{};const rm=s.rem||{};b.set={theme:s.theme==='dark'?'dark':'light',lastBackup:okDate(s.lastBackup),changed:!!s.changed,rem:{daily:!!rm.daily,weekly:!!rm.weekly,monthly:!!rm.monthly,cal:!!rm.cal,hour:Math.max(5,Math.min(22,Math.floor(num(rm.hour)||7)))},restDays:(Array.isArray(s.restDays)?s.restDays:[]).map(okDate).filter(Boolean)};return b}
 let db=blank(),undo=[],saveErr='';
 function load(){let r=null;try{r=localStorage.getItem(KEY)}catch(e){saveErr='הדפדפן חוסם שמירה. אפשר לעבוד, אבל חובה לגבות לקובץ לפני סגירה.';return}
   if(r){try{db=norm(JSON.parse(r))}catch(e){try{localStorage.setItem(KEY+'-broken',r)}catch(_){}saveErr='הנתונים השמורים לא נקראו כראוי. אפשר לשחזר מגיבוי דרך ההגדרות.'}}}
@@ -417,7 +431,7 @@ const trow=t=>{const j=job(t.job);return`<div class="row ${t.done?'done':''}"><i
 const V={};
 V.today=()=>{const t=today(),act=inP('active').sort(byDue),late=act.filter(j=>j.deadline&&j.deadline<t),urg=act.filter(j=>j.deadline&&diff(j.deadline,t)<=7),col=inP('collect').sort((a,b)=>rem(b)-rem(a)),tk=db.tasks.filter(x=>!x.done).sort(byTask),A=alerts();
   const hol=holiday(t);let h=`<div class="hd"><h1>יום ${DAYS[D(t).getDay()]}, ${hebS(t)}</h1><p>${fmt(t)}${hol?' · '+hol:''}</p></div>`;
-  if(db.jobs.length||db.tasks.length)h+=todaySum();if(!db.jobs.length&&!db.tasks.length)return h+`<div class="panel empty"><h2>כאן יופיע כל מה שדחוף היום</h2><p>אפשר להתחיל מעבודה ראשונה, להביא את מה שכבר רשום באקסל, או להציץ בנתוני דוגמה.</p><div class="btns">${B('new','הוספת עבודה','p')}${B('ximport','ייבוא מאקסל')}${B('sample','נתוני דוגמה')}</div><p style="margin-top:14px"><button class="btn s" data-go="help">מדריך קצר למערכת</button></p></div>`;
+  if(db.jobs.length||db.tasks.length)h+=todaySum()+weekCard(t);if(!db.jobs.length&&!db.tasks.length)return h+`<div class="panel empty"><h2>כאן יופיע כל מה שדחוף היום</h2><p>אפשר להתחיל מעבודה ראשונה, להביא את מה שכבר רשום באקסל, או להציץ בנתוני דוגמה.</p><div class="btns">${B('new','הוספת עבודה','p')}${B('ximport','ייבוא מאקסל')}${B('sample','נתוני דוגמה')}</div><p style="margin-top:14px"><button class="btn s" data-go="help">מדריך קצר למערכת</button></p></div>`;
   const ev=d=>act.filter(j=>j.deadline===d).length+tk.filter(x=>x.due===d).length;
   h+=`<div class="stats"><button data-go="jobs"><b>${act.length}</b>עבודות פעילות</button><button data-go="jobs" class="${late.length?'bad':''}"><b>${late.length}</b>באיחור</button><button data-go="collect"><b>${money(col.reduce((s,j)=>s+rem(j),0))}</b>ממתין לתשלום</button><button data-go="tasks"><b>${tk.length}</b>משימות פתוחות</button></div>
   <section class="panel"><h2>השבועיים הקרובים</h2><div class="strip">${Array.from({length:14},(_,i)=>{const d=addD(t,i),n=ev(d),H=heb(d),o=holiday(d);return`<button type="button" class="sday ${i?'':'now'} ${rest(d)?'off':''}" data-act="day" data-id="${d}"><small>${DAYS[D(d).getDay()]}</small><b>${H.day}</b><small>${D(d).getDate()}/${D(d).getMonth()+1}</small>${o?`<small>${o}</small>`:''}${n?`<i>${n===1?'פריט אחד':n+' פריטים'}</i>`:''}</button>`}).join('')}</div></section>
@@ -469,7 +483,7 @@ function render(){document.documentElement.dataset.theme=db.set.theme;
   const f=document.activeElement?.id==='fq'?$('#fq').selectionStart:null,sx=$('.tw')?.scrollLeft,sy=$('.tw')?.scrollTop,bx=$('.board')?.scrollLeft;
   $('main').innerHTML=(G&&window.SRV&&SRV.note==='manual'?'<div class="note"><span>יש גרסה חדשה של המערכת שדורשת עדכון ידני. כדאי לפנות למי שהתקין לך את המערכת.</span></div>':'')+(saveErr?`<div class="note r"><span>${saveErr}</span>${B('backup','גיבוי עכשיו','s')}</div>`:'')+([...db.jobs,...db.tasks].some(j=>j.sample)?`<div class="note"><span>מוצגים נתוני דוגמה.</span>${B('unsample','ניקוי הדוגמה','s')}</div>`:'')+(nb?`<div class="note"><span>${db.set.lastBackup?`הגיבוי האחרון היה לפני ${diff(today(),db.set.lastBackup)} ימים.`:'עוד לא נעשה גיבוי.'}</span>${B('backup','גיבוי עכשיו','s')}</div>`:'')+V[S.view]();
   if(f!=null&&$('#fq')){$('#fq').focus();$('#fq').setSelectionRange(f,f)}if(sx!=null&&$('.tw')){$('.tw').scrollLeft=sx;$('.tw').scrollTop=sy}if(bx!=null&&$('.board'))$('.board').scrollLeft=bx;
-  $('#undo').disabled=!undo.length;bnav();if(G)status()}
+  $('#undo').disabled=!undo.length;bnav();bellUp();if(G)status()}
 function go(v){S.view=v;S.q='';S.rcf='';S.stage='';S.offer='';S.sort=null;render();scrollTo(0,0)}
 let tt;function toast(m,u,url){clearTimeout(tt);const e=$('#toast');e.innerHTML=`<span>${esc(m)}</span>${u?'<button data-act="undo">ביטול</button>':''}${url?`<button data-url="${esc(url)}">פתיחה</button>`:''}`;e.hidden=false;tt=setTimeout(()=>e.hidden=true,u||url?9000:4000)}
 const calUrl=(text,d)=>'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(text)+'&dates='+d.replace(/-/g,'')+'/'+addD(d,1).replace(/-/g,'')+'&details='+encodeURIComponent('ניהול עבודות');
@@ -704,6 +718,61 @@ V.help=()=>{const S=(t,b,o)=>`<details class="panel hlp" ${o?'open':''}><summary
  S('אקסל',`<ul><li><b>ייבוא:</b> ב"הגדרות וגיבוי" לוחצים "ייבוא מאקסל". נקלטים עבודות, משימות וקבלות, לפי שמות העמודות. שורות שכבר קיימות מדולגות.</li><li><b>ייצוא:</b> "ייצוא לאקסל" יוצר קובץ עם לשונית לכל מסך.</li></ul>`)+
  S('קיצורים וטיפים',`<ul><li><b>Ctrl+K:</b> חיפוש בכל המערכת.</li><li><b>Ctrl+Z</b> או "ביטול פעולה": ביטול הפעולה האחרונה.</li><li>בעבודות פעילות אפשר לעבור בין לוח לטבלה כמו באקסל.</li><li>נוסחי ההודעות, שלבי העבודה ומצבי ההצעה נערכים ב"הגדרות וגיבוי".</li><li>יש גם תצוגה כהה, בהגדרות.</li></ul>`)+
  S('שאלות נפוצות',`<p><b>עבודה נעלמה?</b> מחפשים אותה עם Ctrl+K. היא כנראה עברה מסך לפי השלב שלה.</p><p><b>לחצתי בטעות?</b> "ביטול פעולה" למעלה.</p><p><b>הסכום הנותר לא נכון?</b> הוא המחיר פחות המקדמה, ומתאפס כשמזינים תאריך תשלום יתרה.</p>${WEB?'<p><b>כתוב "לא נשמר, מנסה שוב"?</b> כנראה אין אינטרנט. לא סוגרים את הדף עד שכתוב "נשמר ✓".</p>':G?'<p><b>כתוב "לא נשמר, מנסה שוב"?</b> כנראה אין אינטרנט. לא סוגרים את הדף עד שכתוב "נשמר בדרייב ✓".</p><p><b>הדף לא נפתח או ריק?</b> בדפדפן מחוברים כנראה לכמה חשבונות גוגל. פותחים חלון גלישה בסתר (Ctrl+Shift+N), מתחברים רק לחשבון של המערכת ופותחים את הקישור.</p>':''}`)};
+/* ---------- notification bell, weekly summary, monthly report ---------- */
+const YT=['ראש השנה','יום כיפור','סוכות','שמחת תורה','פסח','שביעי של פסח','שבועות'];
+function yomTovSoon(t){for(let i=1;i<=3;i++){const d=addD(t,i),h=holiday(d);if(YT.includes(h)&&holiday(addD(d,-1))!==h){const n=inP('active').filter(j=>j.deadline&&j.deadline>=t&&j.deadline<=d).length;return{i,h,d,n}}}return null}
+function notes(t=today()){const N=[],act=inP('active'),add=o=>N.push(o);
+ act.filter(j=>j.deadline&&j.deadline<t).sort(byDue).forEach(j=>add({lv:3,txt:`באיחור של ${diff(t,j.deadline)===1?'יום אחד':diff(t,j.deadline)+' ימים'}`,j,a:'open',lab:'פתיחה'}));
+ act.filter(j=>j.deadline===t).forEach(j=>add({lv:2,txt:'הדד־ליין היום',j,a:'open',lab:'פתיחה'}));
+ act.filter(j=>j.deadline===addD(t,1)).forEach(j=>add({lv:1,txt:'הדד־ליין מחר',j,a:'open',lab:'פתיחה'}));
+ db.tasks.filter(x=>!x.done&&x.due&&x.due<=t).sort(byTask).forEach(x=>add({lv:x.due<t?2:1,txt:x.due<t?'משימה שעבר התאריך שלה':'משימה להיום',name:esc(x.title),a:'task',id:x.id,lab:'פתיחה'}));
+ const yt=yomTovSoon(t);if(yt)add({lv:1,txt:`${yt.i===1?'מחר':yt.i===2?'מחרתיים':'בעוד 3 ימים'} ${yt.h}`,name:yt.n?`${yt.n===1?'דד־ליין אחד':yt.n+' דד־ליינים'} עד אז. כדאי להקדים.`:'אין דד־ליינים עד אז.',a:'go:jobs',lab:'לעבודות'});
+ alerts().forEach(x=>add({lv:1,txt:x.txt,j:x.j,a:x.act,lab:x.lab}));
+ if(+t.slice(8)<=3&&payments().length)add({lv:0,txt:`הדוח החודשי של ${MON[(+t.slice(5,7)+10)%12]} מוכן`,name:'הכנסות, מוסדות וקבלות של החודש שעבר',a:'go:income',lab:'לדוח'});
+ if(db.jobs.length+db.receipts.length>=3&&(!db.set.lastBackup||diff(t,db.set.lastBackup)>=30))add({lv:0,txt:db.set.lastBackup?`הגיבוי האחרון לקובץ היה לפני ${diff(t,db.set.lastBackup)} ימים`:'עוד לא הורדת גיבוי לקובץ',name:'קובץ גיבוי שומר עותק גם מחוץ לאתר',a:'backup',lab:'גיבוי'});
+ return N.sort((a,b)=>b.lv-a.lv)}
+function bellUp(){const b=$('#bell');if(!b)return;const n=notes().filter(x=>x.lv>=1).length;b.querySelector('i').textContent=n||'';b.querySelector('i').hidden=!n;b.setAttribute('aria-label',n?`התראות: ${n} חדשות`:'התראות')}
+function openBell(){const N=notes(),ic=['·','!','!','!'];
+ const d=dlg('pop bellp',`${head('התראות')}<div class="bd">${N.length?N.map((x,i)=>`<div class="nrow lv${x.lv}"><span class="nd" aria-hidden="true"></span><div class="t">${x.j?`<button type="button" class="link" data-i="${i}" data-o="1"><b>${x.txt}</b><small>${title(x.j)}: ${what(x.j)}</small></button>`:`<b>${x.txt}</b>${x.name?`<small>${x.name}</small>`:''}`}</div><button type="button" class="btn s" data-i="${i}">${x.lab}</button></div>`).join(''):'<div class="empty"><p>אין כרגע שום דבר שמחכה לך.</p></div>'}
+ ${WEB?`<p class="mut nfoot">אפשר לקבל תזכורת כל בוקר גם בטלפון ובמחשב. <button type="button" class="btn s" data-go="settings">הגדרת התראות</button></p>`:''}</div>`);
+ d.addEventListener('click',e=>{if(e.target.closest('[data-x]'))return d.close();const g=e.target.closest('[data-go]');if(g){d.close();return go(g.dataset.go)}const b=e.target.closest('[data-i]');if(!b)return;const x=N[+b.dataset.i];d.close();
+  if(b.dataset.o)return openJob(x.j.id);if(x.a.startsWith('go:'))return go(x.a.slice(3));if(x.a.startsWith('msg:'))return message(x.j.id,x.a.slice(4));A[x.a]?.(x.j?x.j.id:x.id)})}
+A.bell=openBell;
+/* weekly summary on Sunday and Monday */
+function weekSum(t=today()){const P=payments(),from=addD(t,-7),inW=P.filter(p=>p.date&&p.date>from&&p.date<=t).reduce((s,p)=>s+p.sum,0),col=inP('collect'),cs=col.reduce((s,j)=>s+rem(j),0),old=[...col].sort((a,b)=>cmpD(a.demandAt||a.deadline,b.demandAt||b.deadline))[0],next=inP('active').filter(j=>j.deadline&&j.deadline>=t&&j.deadline<addD(t,7)).length;return{inW,cs,cn:col.length,old,next}}
+function weekCard(t){const wd=D(t).getDay(),wk=addD(t,-wd);let off=false;try{off=localStorage.getItem('nihul-week')===wk}catch(e){}if(wd>1||off||!db.jobs.length)return'';const w=weekSum(t);
+ return`<section class="panel wsum"><div class="wh"><h2>סיכום שבועי</h2><button type="button" class="btn s" data-act="weekoff" data-id="${wk}">הסתרה עד השבוע הבא</button></div><div class="wg"><div><b>${money(w.inW)}</b><span>נכנס בשבוע האחרון</span></div><div><b>${money(w.cs)}</b><span>מחכה לתשלום${w.cn?` מ-${w.cn===1?'עבודה אחת':w.cn+' עבודות'}`:''}</span></div><div><b>${w.next}</b><span>דד־ליינים השבוע</span></div></div>${w.old?`<p class="mut">הכי הרבה זמן מחכה: ${title(w.old)}, ${money(rem(w.old))}${w.old.demandAt?`, דרישת תשלום נשלחה ב-${fmt(w.old.demandAt)}`:''}. ${B('msg:remind','שליחת תזכורת','s',w.old.id)}</p>`:''}</section>`}
+A.weekoff=id=>{try{localStorage.setItem('nihul-week',id)}catch(e){}render()};
+/* monthly report */
+const ymOf=d=>d.slice(0,7),ymPrev=ym=>{let[y,m]=ym.split('-').map(Number);m--;if(!m){m=12;y--}return y+'-'+String(m).padStart(2,'0')},ymName=ym=>MON[+ym.slice(5)-1]+' '+ym.slice(0,4);
+function monthData(ym){const P=payments().filter(p=>p.date&&ymOf(p.date)===ym),pv=payments().filter(p=>p.date&&ymOf(p.date)===ymPrev(ym)).reduce((s,p)=>s+p.sum,0),tot=P.reduce((s,p)=>s+p.sum,0),o={};P.forEach(p=>{const k=p.j.org||'ללא שם מוסד';o[k]=(o[k]||0)+p.sum});
+ const done=db.jobs.filter(j=>j.balDate&&ymOf(j.balDate)===ym).length,rc=db.receipts.filter(r=>r.date&&ymOf(r.date)===ym);return{P,tot,pv,orgs:Object.entries(o).sort((a,b)=>b[1]-a[1]),done,rc}}
+function monthPanel(){const t=today(),def=+t.slice(8)<=10?ymPrev(ymOf(t)):ymOf(t),ym=S.rm||def,L=[];let c=ymOf(t);for(let i=0;i<13;i++){L.push(c);c=ymPrev(c)}const m=monthData(ym),ch=m.pv?Math.round((m.tot-m.pv)/m.pv*100):null;
+ return`<section class="panel mrep"><div class="wh"><h2>דוח חודשי</h2><select data-ch="rmonth" aria-label="חודש">${L.map(x=>`<option value="${x}" ${x===ym?'selected':''}>${ymName(x)}</option>`).join('')}</select></div>
+ <div class="wg"><div><b>${money(m.tot)}</b><span>נכנס ב${MON[+ym.slice(5)-1]}${ch!=null?`, ${ch>=0?'+':''}${ch}% מהחודש הקודם`:''}</span></div><div><b>${m.done}</b><span>עבודות ששולמו במלואן</span></div><div><b>${m.rc.length}</b><span>קבלות בחודש</span></div></div>
+ ${m.orgs.length?`<p class="mut">לפי מוסד: ${m.orgs.slice(0,4).map(([k,v])=>`${esc(k)} ${money(v)}`).join(', ')}${m.orgs.length>4?` ועוד ${m.orgs.length-4}`:''}</p>`:''}
+ <div class="btns">${B('rmx','הורדת הדוח לאקסל','',ym)}${m.rc.some(r=>r.file)?B('rmz','קבלות החודש בקובץ אחד','',ym):''}${navigator.canShare?B('rms','שיתוף לרואה החשבון','',ym):''}</div></section>`}
+C.rmonth=(_,e)=>{S.rm=e.value;render()};
+function monthXlsx(ym){const m=monthData(ym);return xlsx([{name:'תשלומים',cols:[['תאריך',13,'d'],['מוסד',28],['עבודה',36],['סוג',10],['סכום',12]],rows:m.P.sort((a,b)=>a.date.localeCompare(b.date)).map(p=>[p.date,p.j.org,p.j.req,p.k,p.sum])},{name:'קבלות',cols:[['תאריך',13,'d'],['לקוח',28],['מספר',12],['סכום',12],['הכסף בבנק',14,'d']],rows:m.rc.map(r=>[r.date,r.client,r.num,r.sum,r.bankDate])},{name:'סיכום',cols:[['',30],['',16]],rows:[['חודש',ymName(ym)],['סך הכנסות',m.tot],['החודש הקודם',m.pv],['עבודות ששולמו',m.done],['קבלות',m.rc.length]]}])}
+async function monthZip(ym){const L=db.receipts.filter(r=>r.file&&r.date&&ymOf(r.date)===ym),out=[],used={};for(const r of L){const b=await fileB(r);if(!b)continue;let n=rcName(r);used[n]=(used[n]||0)+1;if(used[n]>1)n=n.replace(/(\.[^.]*)?$/,` (${used[n]})$1`);out.push([n,new Uint8Array(await b.arrayBuffer())])}return zip(out,'application/zip')}
+Object.assign(A,{rmx:ym=>dl(monthXlsx(ym),`דוח ${ymName(ym)}.xlsx`),rmz:async ym=>{toast('מכין את הקובץ…');dl(await monthZip(ym),`קבלות ${ymName(ym)}.zip`)},
+ rms:async ym=>{const f=[new File([monthXlsx(ym)],`דוח ${ymName(ym)}.xlsx`,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})];if(db.receipts.some(r=>r.file&&r.date&&ymOf(r.date)===ym))f.push(new File([await monthZip(ym)],`קבלות ${ymName(ym)}.zip`,{type:'application/zip'}));
+  try{if(navigator.canShare({files:f}))await navigator.share({files:f,title:'דוח '+ymName(ym),text:`דוח הכנסות וקבלות, ${ymName(ym)}`});else{f.forEach(x=>dl(x,x.name));toast('הקבצים ירדו למכשיר')}}catch(e){if(e.name!=='AbortError')toast('השיתוף לא הצליח. אפשר להוריד את הקבצים.')}}});
+{const _inc=V.income;V.income=()=>_inc()+monthPanel()}
+/* ---------- push: what to send each morning (computed here, sent by the server) ---------- */
+function dayLines(d){const act=inP('active'),L=[],late=act.filter(j=>j.deadline&&j.deadline<d).length,due=act.filter(j=>j.deadline===d),tk=db.tasks.filter(x=>!x.done&&x.due===d).length,col=inP('collect'),yt=yomTovSoon(d);
+ if(due.length)L.push(`דד־ליין היום: ${due.slice(0,2).map(j=>j.org||j.req.slice(0,30)).join(', ')}${due.length>2?` ועוד ${due.length-2}`:''}`);
+ if(late)L.push(late===1?'עבודה אחת באיחור':`${late} עבודות באיחור`);
+ if(tk)L.push(tk===1?'משימה אחת להיום':`${tk} משימות להיום`);
+ if(yt&&yt.i===1)L.push(`מחר ${yt.h}${yt.n?`, ${yt.n===1?'דד־ליין אחד':yt.n+' דד־ליינים'} עד אז`:''}`);
+ if(L.length&&col.length)L.push(`${col.length===1?'עבודה אחת מחכה':col.length+' עבודות מחכות'} לתשלום, ${moneyT(col.reduce((s,j)=>s+rem(j),0)).replace('\u200e','')}`);
+ return L}
+function pushPlan(){const r=db.set.rem,P={},t=today();if(r.daily||r.weekly||r.monthly)for(let i=0;i<21;i++){const d=addD(t,i);if(rest(d))continue;const wd=D(d).getDay(),parts=[];let ti='';
+  if(r.daily){const L=dayLines(d);if(L.length){ti='בוקר טוב';parts.push(...L)}}
+  if(r.weekly&&wd===0){const n=inP('active').filter(j=>j.deadline&&j.deadline>=d&&j.deadline<addD(d,7)).length,col=inP('collect');ti=ti||'סיכום שבועי';parts.push(`השבוע: ${n===1?'דד־ליין אחד':n+' דד־ליינים'}${col.length?`, ומחכים לתשלום ${moneyT(col.reduce((s,j)=>s+rem(j),0)).replace('\u200e','')}`:''}. הסיכום המלא באתר.`)}
+  if(r.monthly&&d.slice(8)==='01'){ti=ti||'דוח חודשי';parts.push(`הדוח של ${MON[(+d.slice(5,7)+10)%12]} מוכן באתר, בעמוד ההכנסות.`)}
+  if(parts.length)P[d]={t:ti,b:parts.join('\n'),u:'/'}}
+ return{h:r.hour,d:P}}
 /* ---------- Google Drive mode ---------- */
 const run=(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
 let info={},rev=0,dirty=false,busy=false,again=false,lastErr='',mirT;
@@ -752,7 +821,7 @@ window.__webcall=async(fn,a)=>{switch(fn){
  case'api_rev':return API('rev');
  case'api_save':return POST('save',{json:a[0],base:a[1],force:!!a[2]});
  case'api_trash':return POST('trash',{ids:a[0]});
- case'api_mirror':return true;
+ case'api_mirror':syncPush();return true;
  default:throw Error('לא זמין בגרסת האתר')}};
 const soloCard=(h)=>{document.body.className='solo';document.body.innerHTML=`<main class="solo-in"><div class="brand2">ניהול עבודות<small>ומשימות</small></div><div class="panel solo-card">${h}</div></main><div id="toast" class="toast" role="status" hidden></div>`};
 const GSVG='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
@@ -802,8 +871,12 @@ async function webLogout(){try{await POST('logout')}catch(e){}location.replace('
 function webChrome(){const top=$('.top');top.insertAdjacentHTML('beforeend',`<span class="who" title="${esc(ME.email)}">${esc(ME.name||ME.email)}</span><button class="btn s" id="lo">יציאה</button>`);$('#lo').onclick=async()=>{if(dirty||busy){toast('מחכים שהשמירה תסתיים…');await new Promise(r=>setTimeout(r,1500))}webLogout()};
  if(ME.admin){NAV.push(0,['admin','ניהול משתמשים',()=>S.adm?S.adm.users.filter(u=>u.status==='pending').length||'':'']);loadAdm()}}
 const fmtB=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.ceil(n/1024)+' KB';
-function webPanels(){setTimeout(async()=>{try{const u=await API('usage');const e=$('#usage');if(e)e.innerHTML=`הקבצים שלך: ${u.files} (${fmtB(u.bytes)}). מקום פנוי באתר: ${fmtB(Math.max(0,u.max-u.total))} מתוך ${fmtB(u.max)}.`}catch(x){}},0);
+function webPanels(){setTimeout(pushStatus,0);setTimeout(async()=>{try{const u=await API('usage');const e=$('#usage');if(e)e.innerHTML=`הקבצים שלך: ${u.files} (${fmtB(u.bytes)}). מקום פנוי באתר: ${fmtB(Math.max(0,u.max-u.total))} מתוך ${fmtB(u.max)}.`}catch(x){}},0);
  return`<section class="panel"><h2>שמירה באתר</h2><p class="mut">כל שינוי נשמר לבד באתר, בחשבון <b dir="ltr">${esc(ME.email)}</b>. רק לך יש גישה לנתונים ולקבצים שלך.</p><p id="usage" class="mut" style="margin:8px 0"></p><div class="btns" style="margin-top:10px">${B('backup','גיבוי לקובץ')}${B('restore','שחזור מגיבוי')}</div><p class="mut" style="margin-top:8px;font-size:13.5px">"שחזור מגיבוי" מעביר לכאן גם נתונים מהגרסה הקודמת של המערכת.</p></section>
+ <section class="panel"><h2>התראות בטלפון ובמחשב</h2><p class="mut">תזכורת קצרה בשעה שבחרת: מה דחוף היום, מה באיחור ומה מחכה לתשלום. בשבת ובחג לא נשלחות התראות.</p><p class="pushst" id="pushst">בודק…</p><div class="btns" id="pushb"></div>
+ <div style="margin-top:12px;display:grid;gap:8px"><label class="c"><input type="checkbox" data-ch="prem" data-id="daily" ${db.set.rem.daily?'checked':''}>סיכום בוקר: דד־ליינים, איחורים, משימות ותשלומים</label><label class="c"><input type="checkbox" data-ch="prem" data-id="weekly" ${db.set.rem.weekly?'checked':''}>סיכום שבועי ביום ראשון</label><label class="c"><input type="checkbox" data-ch="prem" data-id="monthly" ${db.set.rem.monthly?'checked':''}>הודעה ב-1 לחודש שהדוח החודשי מוכן</label>
+ <label class="f" style="max-width:200px">שעת ההתראה<select data-ch="premh">${Array.from({length:18},(_,i)=>i+5).map(h=>`<option value="${h}" ${h===db.set.rem.hour?'selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('')}</select></label></div>
+ <p class="mut" style="margin-top:10px;font-size:13.5px">באייפון ההתראות עובדות רק מהאייקון במסך הבית: בספארי לוחצים על "שיתוף", בוחרים "הוספה למסך הבית", ומפעילים מתוך האייקון.</p></section>
  <section class="panel"><h2>תזכורות ביומן גוגל</h2><p class="mut">בתוך עבודה עם דד ליין, ובתוך משימה עם תאריך, יש כפתור "ליומן". כדי לקבל מייל מהיומן: ביומן גוגל, "הגדרות" > היומן שלך > "התראות על אירועים של יום שלם" > "אימייל".</p></section>`}
 async function loadAdm(){S.admT=Date.now();try{S.adm=await API('admin/users');S.admT=Date.now();render()}catch(e){toast(e.message)}}
 V.admin=()=>{const a=S.adm;if(!S.admT||Date.now()-S.admT>4000)setTimeout(loadAdm,0);if(!a)return'<div class="panel empty">טוען…</div>';const pc=Math.round(a.total/a.max*100);
@@ -822,7 +895,26 @@ async function webStart(){const h=new URLSearchParams(location.hash.slice(1));
  if(h.get('id_token')){try{await POST('login',{token:h.get('id_token')})}catch(e){return webLogin(e.message)}}
  let me;try{me=await API('me')}catch(e){return webLogin(e.message)}
  if(!me.email)return webLogin();if(me.status!=='active')return webWait(me);
- ME=me;webChrome();boot()}
+ ME=me;webChrome();boot();setTimeout(()=>syncPush(),6000)}
+/* ---------- push notifications (phone and computer) ---------- */
+const PUSH_OK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const u8key=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+async function pushSub(){if(!PUSH_OK)return null;const reg=await navigator.serviceWorker.getRegistration('/');return reg?reg.pushManager.getSubscription():null}
+async function pushStatus(){const st=$('#pushst'),bt=$('#pushb');if(!st)return;let s=null;try{s=await pushSub()}catch(e){}
+ if(!PUSH_OK){st.className='pushst no';st.textContent='הדפדפן הזה לא תומך בהתראות. בטלפון אנדרואיד כדאי להשתמש בכרום.';bt.innerHTML='';return}
+ if(Notification.permission==='denied'){st.className='pushst no';st.textContent='ההתראות חסומות בדפדפן. כדי לאפשר: לוחצים על סמל המנעול ליד כתובת האתר, ובוחרים "התראות" > "אישור".';bt.innerHTML='';return}
+ if(s){st.className='pushst ok';st.textContent='✓ ההתראות פעילות במכשיר הזה';bt.innerHTML=B('pushtest','שליחת התראת ניסיון','p')+B('pushoff','כיבוי במכשיר הזה')}
+ else{st.className='pushst';st.textContent='ההתראות לא מופעלות במכשיר הזה. כל מכשיר מפעילים בנפרד.';bt.innerHTML=B('pushon','הפעלת התראות במכשיר הזה','p')}}
+async function pushOn(){try{const p=await Notification.requestPermission();if(p!=='granted'){pushStatus();return toast('לא ניתן אישור להתראות.')}
+  const{key}=await API('push/key'),reg=await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8key(key)});
+  await POST('push/sub',{sub:s.toJSON()});const r=db.set.rem;if(!(r.daily||r.weekly||r.monthly))commit('ההתראות הופעלו',()=>{r.daily=true;r.weekly=true;r.monthly=true});await syncPush(true);render();toast('ההתראות הופעלו במכשיר הזה')}
+ catch(e){toast('ההפעלה לא הצליחה: '+(e.message||'שגיאה'))}}
+async function pushOff(){try{const s=await pushSub();if(s){await POST('push/unsub',{endpoint:s.endpoint}).catch(()=>{});await s.unsubscribe()}}catch(e){}pushStatus();toast('ההתראות כובו במכשיר הזה')}
+async function pushTest(){try{const r=await POST('push/test');toast(r.sent?'נשלחה התראת ניסיון. היא תופיע בעוד כמה שניות.':'לא נמצא מכשיר רשום. צריך להפעיל קודם.')}catch(e){toast(e.message)}}
+let ppLast='';async function syncPush(force){const r=db.set.rem;if(!force&&!(r.daily||r.weekly||r.monthly))return;const j=JSON.stringify(pushPlan());if(j===ppLast)return;try{await POST('push/plan',{plan:JSON.parse(j)});ppLast=j}catch(e){}}
+Object.assign(A,{pushon:pushOn,pushoff:pushOff,pushtest:pushTest});
+Object.assign(C,{prem:(k,e)=>{commit('ההגדרה נשמרה',()=>db.set.rem[k]=e.checked);syncPush(true)},premh:(_,e)=>{commit('שעת ההתראה נשמרה',()=>db.set.rem.hour=+e.value);syncPush(true)}});
+
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 webStart();
 </script></body></html>
