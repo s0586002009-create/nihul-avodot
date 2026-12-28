@@ -752,7 +752,7 @@ commit=function(msg,fn){const before=new Map(db.jobs.map(j=>[j.id,j.stage+'|'+j.
   if(j.offer!==o0&&offer(j)?.role==='lost')return stampFx(offer(j).name,'k');
   if(j.stage!==s0){const r=stage(j)?.role;stampFx(r==='paid'?'שולם':stage(j)?.name,r==='paid'?'m':r==='unpaid'?'y':'c')}};
 function landMo(){if(!MO||!window.IntersectionObserver)return;document.documentElement.classList.add('mo');
-  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.25});
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const f=e.target,i=f.querySelector('img'),go=()=>f.classList.add('in');io.unobserve(f);if(!i||i.complete&&i.naturalWidth)go();else{i.addEventListener('load',go,{once:true});i.addEventListener('error',go,{once:true})}}}),{threshold:.25});$$('.shot img').forEach(i=>i.loading='eager');
   $$('.shot').forEach(x=>io.observe(x))}
 /* ---------- file store (IndexedDB) ---------- */
 const FS={open(){return this.p||=new Promise((r,j)=>{const q=indexedDB.open(KEY+'-files',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}).catch(e=>{this.p=null;throw e})},
