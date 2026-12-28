@@ -239,6 +239,16 @@ input.ai,select.ai,textarea.ai{background:var(--yes);border-color:var(--ye)}
 .sday.now{background:var(--ink);color:var(--prt);border-top-color:var(--ink)}
 .sday i{border-radius:2px;background:var(--yes);color:var(--yet)}
 .zone{border-width:1px}
+
+/* ---------- מעברים ---------- */
+@media(prefers-reduced-motion:no-preference){
+main.enter{animation:deal .22s cubic-bezier(.2,.7,.3,1)}
+@keyframes deal{from{opacity:0;transform:translateX(-14px)}}
+.ticking{color:var(--cy)}
+.stampfx{position:fixed;inset-inline-start:50%;top:42%;z-index:999;pointer-events:none;font-family:"Frank Ruhl Libre",serif;font-weight:800;font-size:clamp(34px,7vw,64px);line-height:1;padding:.18em .45em;border:5px solid currentColor;outline:2px solid currentColor;outline-offset:3px;color:var(--cy);background:color-mix(in srgb,var(--bg) 78%,transparent);translate:50% -50%;animation:stampfx 1.25s cubic-bezier(.2,1.5,.4,1) both;white-space:nowrap}
+.stampfx.m{color:var(--mg)}.stampfx.k{color:var(--ink)}.stampfx.y{color:#b39b00;border-color:var(--ye);outline-color:var(--ye)}
+@keyframes stampfx{0%{opacity:0;transform:rotate(-22deg) scale(2.2)}22%{opacity:.95;transform:rotate(-11deg) scale(1)}75%{opacity:.9;transform:rotate(-11deg) scale(1)}100%{opacity:0;transform:rotate(-11deg) scale(1)}}
+}
 </style><style>@font-face{font-family:"Frank Ruhl Libre";src:url(/a/frank.woff2) format("woff2");font-weight:300 900;font-display:swap}
 @font-face{font-family:"IBM Plex Sans Hebrew";src:url(/a/plex-regular.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"IBM Plex Sans Hebrew";src:url(/a/plex-semibold.woff2) format("woff2");font-weight:500 600;font-display:swap}
@@ -343,6 +353,14 @@ body.land{display:block;background:#f3f4f1;color:#1d1d1b;font:17px/1.6 "IBM Plex
 }
 @media(max-width:600px){.shot{max-width:330px;justify-self:center;width:100%}.f-row:has(.tall){grid-template-columns:1fr}}
 @media(max-width:480px){.l-wrap{padding:0 18px}.crop{padding:14px}.slip dd{font-size:18px}.steps li{font-size:12.5px}.l-g{width:100%;justify-content:center}.l-lead{font-size:18px}}
+
+/* ---------- מעברים בעמוד הכניסה ---------- */
+@media(prefers-reduced-motion:no-preference){
+.l-top::before{transform-origin:right;animation:ink .9s cubic-bezier(.6,0,.2,1) both}
+@keyframes ink{from{transform:scaleX(0)}}
+.mo .shot img{clip-path:inset(0 0 100% 0);transition:clip-path .8s cubic-bezier(.6,0,.2,1)}
+.mo .shot.in img{clip-path:inset(0 0 0 0)}
+}
 </style><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#1d1d1b"><link rel="apple-touch-icon" href="/a/icon-192.png"><meta name="description" content="ניהול עבודות, תשלומים, חשבונות עסקה, קבלות ומשימות לעצמאים. כניסה עם חשבון גוגל."></head><body>
 <nav class="side" aria-label="ניווט"><div class="brand">ניהול עבודות<small>ומשימות</small></div><div id="nav" style="display:contents"></div></nav>
 <div class="wrap"><header class="top"><button class="btn p" data-act="addmenu">+ חדש</button><div class="srch"><input id="gs" type="search" placeholder="חיפוש בכל המערכת (Ctrl+K)" aria-label="חיפוש בכל המערכת" autocomplete="off"><div class="res" hidden></div></div><span class="gap"></span><span id="sync" class="sync" hidden></span><button class="btn bell" id="bell" data-act="bell" aria-label="התראות"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg><i hidden></i></button><button class="btn" id="undo" data-act="undo">ביטול פעולה</button></header><main></main></div>
@@ -717,6 +735,25 @@ function todaySum(){const t=today(),act=inP('active'),late=act.filter(j=>j.deadl
  const p=[];if(late)p.push(late===1?'עבודה אחת באיחור':`${late} עבודות באיחור`);if(dueT)p.push(dueT===1?'דד־ליין אחד היום':`${dueT} דד־ליינים היום`);if(col.length)p.push(`${col.length===1?'עבודה אחת מחכה':col.length+' עבודות מחכות'} לתשלום, ${money(cs)}`);if(tk)p.push(tk===1?'משימה אחת להיום':`${tk} משימות להיום`);
  const hi=h<5?'לילה טוב':h<12?'בוקר טוב':h<17?'צהריים טובים':h<21?'ערב טוב':'לילה טוב';
  return`<p class="tsum">${hi}${typeof ME!=='undefined'&&ME.name?', '+esc(ME.name.split(' ')[0]):''}. ${p.length?(p.length>1?p.slice(0,-1).join(', ')+(/^\d/.test(p.at(-1))?' ו־':' ו')+p.at(-1):p[0])+'.':'אין היום שום דבר דחוף.'}</p>`}
+/* מעברים: מסך חדש מונח כמו דף, מספרים שרצים לערך החדש, חותמת בשינוי שלב, ועמוד כניסה שמודפס */
+const MO=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+let moView=null;const moNums={};
+const moFmt=(s,v)=>s.replace(/[\d,]+(\.\d+)?/,Math.round(v).toLocaleString('en-US'));
+function moCount(b,from,to){const t0=performance.now(),txt=b.textContent,d=420;const step=n=>{const k=Math.min(1,(n-t0)/d),e=1-Math.pow(1-k,3);b.textContent=moFmt(txt,from+(to-from)*e);if(k<1&&b.isConnected)requestAnimationFrame(step);else b.textContent=txt};b.classList.add('ticking');setTimeout(()=>b.classList.remove('ticking'),700);requestAnimationFrame(step)}
+const moRender0=render;
+render=function(){const nv=S.view!==moView;moRender0();const was=moView;moView=S.view;if(!MO)return;
+  const m=$('main');if(nv&&was!==null&&m){m.classList.remove('enter');void m.offsetWidth;m.classList.add('enter')}
+  $$('main .stats b, main .wsum b').forEach((b,i)=>{const k=S.view+i,n=+(b.textContent.match(/[\d,]+(\.\d+)?/)||['0'])[0].replace(/,/g,'');if(!nv&&moNums[k]!=null&&moNums[k]!==n)moCount(b,moNums[k],n);moNums[k]=n})};
+function stampFx(txt,kind){if(!MO||!txt)return;const s=document.createElement('div');s.className='stampfx '+(kind||'');s.setAttribute('aria-hidden','true');s.textContent=txt;document.body.append(s);setTimeout(()=>s.remove(),1300)}
+const moCommit0=commit;
+commit=function(msg,fn){const before=new Map(db.jobs.map(j=>[j.id,j.stage+'|'+j.offer]));moCommit0(msg,fn);
+  const ch=db.jobs.filter(j=>before.has(j.id)&&before.get(j.id)!==j.stage+'|'+j.offer);if(ch.length!==1)return;
+  const j=ch[0],[s0,o0]=before.get(j.id).split('|');
+  if(j.offer!==o0&&offer(j)?.role==='lost')return stampFx(offer(j).name,'k');
+  if(j.stage!==s0){const r=stage(j)?.role;stampFx(r==='paid'?'שולם':stage(j)?.name,r==='paid'?'m':r==='unpaid'?'y':'c')}};
+function landMo(){if(!MO||!window.IntersectionObserver)return;document.documentElement.classList.add('mo');
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.25});
+  $$('.shot').forEach(x=>io.observe(x))}
 /* ---------- file store (IndexedDB) ---------- */
 const FS={open(){return this.p||=new Promise((r,j)=>{const q=indexedDB.open(KEY+'-files',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}).catch(e=>{this.p=null;throw e})},
  async tx(m,fn){const d=await this.open();return new Promise((r,j)=>{const t=d.transaction('f',m),q=fn(t.objectStore('f'));t.oncomplete=()=>r(q?.result);t.onerror=t.onabort=()=>j(t.error)})},
@@ -977,6 +1014,7 @@ function webLogin(msg){document.body.className='land';document.title='ניהול
 <footer class="l-foot"><div class="l-wrap"><span>ניהול עבודות</span><a href="/privacy">מדיניות פרטיות</a></div></footer>
 <div id="toast" class="toast" role="status" hidden></div>`;
  $$('.glogin').forEach(b=>b.onclick=async()=>{$$('.glogin').forEach(x=>x.disabled=true);const m=b.classList.contains('l-g')?b:null;if(m)m.lastChild.textContent='מעביר לגוגל…';try{location.href=(await API('google')).url}catch(x){webLogin(x.message)}});
+ window.landMo&&landMo();
  const sl=$('#slip'),li=$$('.steps li',sl),due=$('#due'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;let tm=[];
  const play=()=>{tm.forEach(clearTimeout);tm=[];sl.classList.remove('paid');due.textContent='1,400 ₪';li.forEach(l=>l.classList.remove('on'));
   if(still){li.forEach(l=>l.classList.add('on'));due.textContent='0 ₪';sl.classList.add('paid');return}
