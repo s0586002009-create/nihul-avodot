@@ -144,6 +144,8 @@ input.ai,select.ai,textarea.ai{background:#fff6d6;border-color:#d9a634}
 .shrow{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--ln)}
 .shrow code{font-size:12px;background:var(--sf2);border-radius:6px;padding:5px 7px;overflow-x:auto;white-space:nowrap;display:block;text-align:left}
 @media(max-width:760px){.shrow{grid-template-columns:1fr auto}.shrow b{grid-column:1/-1}}
+
+.qbox{display:grid;gap:4px;min-width:170px}.qbox label{display:flex;gap:6px;align-items:center;justify-content:space-between;font-size:13px}.qbox select{min-width:0;padding:3px 4px}
 /* ===== "בית דפוס" theme layer: paper, ink and the four process colours. Remove this file to return to the previous look. ===== */
 @font-face{font-family:"IBM Plex Sans Hebrew";src:url(/a/plex-regular.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"IBM Plex Sans Hebrew";src:url(/a/plex-semibold.woff2) format("woff2");font-weight:500 600;font-display:swap}
@@ -248,6 +250,20 @@ main.enter{animation:deal .22s cubic-bezier(.2,.7,.3,1)}
 .stampfx{position:fixed;inset-inline-start:50%;top:42%;z-index:999;pointer-events:none;font-family:"Frank Ruhl Libre",serif;font-weight:800;font-size:clamp(34px,7vw,64px);line-height:1;padding:.18em .45em;border:5px solid currentColor;outline:2px solid currentColor;outline-offset:3px;color:var(--cy);background:color-mix(in srgb,var(--bg) 78%,transparent);translate:50% -50%;animation:stampfx 1.25s cubic-bezier(.2,1.5,.4,1) both;white-space:nowrap}
 .stampfx.m{color:var(--mg)}.stampfx.k{color:var(--ink)}.stampfx.y{color:#b39b00;border-color:var(--ye);outline-color:var(--ye)}
 @keyframes stampfx{0%{opacity:0;transform:rotate(-22deg) scale(2.2)}22%{opacity:.95;transform:rotate(-11deg) scale(1)}75%{opacity:.9;transform:rotate(-11deg) scale(1)}100%{opacity:0;transform:rotate(-11deg) scale(1)}}
+}
+@media(prefers-reduced-motion:no-preference){
+.pathfx{position:fixed;inset-inline:0;margin-inline:auto;bottom:86px;z-index:998;width:min(620px,calc(100vw - 32px));background:var(--panel,#fff);border:1px solid var(--ink);border-top:3px solid var(--ink);padding:12px 22px 34px;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s}
+.pathfx.go{opacity:1;transform:none}.pathfx.out{opacity:0;transform:translateY(8px)}
+.pathfx>b{display:block;font-size:14px;margin-bottom:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-line{position:relative;height:3px;background:var(--line,#d8d8d2);margin:0 10px}
+.pf-fill{position:absolute;inset-inline-start:0;top:0;bottom:0;background:var(--ink);transition:width .9s cubic-bezier(.6,0,.2,1) .15s}
+.pf-dot{position:absolute;top:50%;width:11px;height:11px;margin-inline-start:-5.5px;margin-top:-5.5px;border-radius:50%;background:var(--bg);border:2px solid var(--line,#bbb)}
+.pf-dot.done{border-color:var(--ink);transition:border-color .2s .6s}
+.pf-dot em{position:absolute;top:14px;inset-inline-start:50%;translate:50% 0;font-style:normal;font-size:11px;color:var(--mut,#777);white-space:nowrap}
+[dir=rtl] .pf-dot em,.pf-dot em{translate:50% 0}
+.pf-dot.now em{color:var(--ink);font-weight:700}
+.pf-mark{position:absolute;top:50%;width:17px;height:17px;margin-inline-start:-8.5px;margin-top:-8.5px;border-radius:50%;background:var(--cy);box-shadow:0 0 0 3px var(--bg);transition:inset-inline-start .9s cubic-bezier(.6,0,.2,1) .15s}
+@media(max-width:600px){.pf-dot em{display:none}.pf-dot.now em{display:block}.pathfx{bottom:78px}}
 }
 </style><style>@font-face{font-family:"Frank Ruhl Libre";src:url(/a/frank.woff2) format("woff2");font-weight:300 900;font-display:swap}
 @font-face{font-family:"IBM Plex Sans Hebrew";src:url(/a/plex-regular.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -749,8 +765,15 @@ const moCommit0=commit;
 commit=function(msg,fn){const before=new Map(db.jobs.map(j=>[j.id,j.stage+'|'+j.offer]));moCommit0(msg,fn);
   const ch=db.jobs.filter(j=>before.has(j.id)&&before.get(j.id)!==j.stage+'|'+j.offer);if(ch.length!==1)return;
   const j=ch[0],[s0,o0]=before.get(j.id).split('|');
-  if(j.offer!==o0&&offer(j)?.role==='lost')return stampFx(offer(j).name,'k');
-  if(j.stage!==s0){const r=stage(j)?.role;stampFx(r==='paid'?'שולם':stage(j)?.name,r==='paid'?'m':r==='unpaid'?'y':'c')}};
+  if(j.stage!==s0){if(stage(j)?.role==='paid')stampFx('שולם','m');else pathFx(j,s0,j.stage)}};
+/* קו התקדמות: מאיפה העבודה התחילה ואיפה היא עכשיו */
+let pathEl=null;
+function pathFx(j,from,to){if(!MO)return;const st=db.stages,n=st.length,ix=id=>st.findIndex(s=>s.id===id),a=ix(from),b=ix(to);if(b<0)return;
+  const pos=i=>i<0?0:i/(n-1)*100;pathEl&&pathEl.remove();
+  const el=pathEl=document.createElement('div');el.className='pathfx';el.setAttribute('aria-hidden','true');
+  el.innerHTML=`<b>${esc(j.org||j.contact||'עבודה')}${j.req?` · ${esc(j.req.split('\n')[0].slice(0,40))}`:''}</b><div class="pf-line"><i class="pf-fill" style="width:${pos(a)}%"></i>${st.map((s,i)=>`<span class="pf-dot ${i<=b?'done':''} ${i===b?'now':''}" style="inset-inline-start:${pos(i)}%"><em>${esc(s.name)}</em></span>`).join('')}<i class="pf-mark" style="inset-inline-start:${pos(a)}%"></i></div>`;
+  document.body.append(el);requestAnimationFrame(()=>requestAnimationFrame(()=>{el.classList.add('go');$('.pf-fill',el).style.width=pos(b)+'%';$('.pf-mark',el).style.insetInlineStart=pos(b)+'%'}));
+  setTimeout(()=>el.classList.add('out'),2600);setTimeout(()=>{el.remove();if(pathEl===el)pathEl=null},3000)}
 function landMo(){if(!MO||!window.IntersectionObserver)return;document.documentElement.classList.add('mo');
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const f=e.target,i=f.querySelector('img'),go=()=>f.classList.add('in');io.unobserve(f);if(!i||i.complete&&i.naturalWidth)go();else{i.addEventListener('load',go,{once:true});i.addEventListener('error',go,{once:true})}}}),{threshold:.25});$$('.shot img').forEach(i=>i.loading='eager');
   $$('.shot').forEach(x=>io.observe(x))}
@@ -1025,7 +1048,7 @@ async function webLogout(){try{await POST('logout')}catch(e){}location.replace('
 function webChrome(){const top=$('.top');top.insertAdjacentHTML('beforeend',`<span class="who" title="${esc(ME.email)}">${esc(ME.name||ME.email)}</span><button class="btn s" id="lo">יציאה</button>`);$('#lo').onclick=async()=>{if(dirty||busy){toast('מחכים שהשמירה תסתיים…');await new Promise(r=>setTimeout(r,1500))}webLogout()};
  if(ME.admin){NAV.push(0,['admin','ניהול משתמשים',()=>S.adm?S.adm.users.filter(u=>u.status==='pending').length||'':'']);loadAdm()}}
 const fmtB=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.ceil(n/1024)+' KB';
-function webPanels(){setTimeout(pushStatus,0);setTimeout(sheetBox,0);setTimeout(async()=>{try{const u=await API('usage');const e=$('#usage');if(e)e.innerHTML=`הקבצים שלך: ${u.files} (${fmtB(u.bytes)}). מקום פנוי באתר: ${fmtB(Math.max(0,u.max-u.total))} מתוך ${fmtB(u.max)}.`}catch(x){}},0);
+function webPanels(){setTimeout(pushStatus,0);setTimeout(sheetBox,0);setTimeout(async()=>{try{const u=await API('usage');const e=$('#usage');if(e)e.innerHTML=`הקבצים שלך: ${u.files} (${fmtB(u.bytes)}${u.mine?` מתוך ${fmtB(u.mine)}`:''}). מקום פנוי באתר: ${fmtB(Math.max(0,u.max-u.total))} מתוך ${fmtB(u.max)}.`}catch(x){}},0);
  return`<section class="panel"><h2>שמירה באתר</h2><p class="mut">כל שינוי נשמר לבד באתר, בחשבון <b dir="ltr">${esc(ME.email)}</b>. רק לך יש גישה לנתונים ולקבצים שלך.</p><p id="usage" class="mut" style="margin:8px 0"></p><div class="btns" style="margin-top:10px">${B('backup','גיבוי לקובץ')}${B('restore','שחזור מגיבוי')}</div><p class="mut" style="margin-top:8px;font-size:13.5px">"שחזור מגיבוי" מעביר לכאן גם נתונים מהגרסה הקודמת של המערכת.</p></section>
  <section class="panel"><h2>התראות בטלפון ובמחשב</h2><p class="mut">תזכורת קצרה בשעה שבחרת: מה דחוף היום, מה באיחור ומה מחכה לתשלום. בשבת ובחג לא נשלחות התראות.</p><p class="pushst" id="pushst">בודק…</p><div class="btns" id="pushb"></div>
  <div style="margin-top:12px;display:grid;gap:8px"><label class="c"><input type="checkbox" data-ch="prem" data-id="daily" ${db.set.rem.daily?'checked':''}>סיכום בוקר: דד־ליינים, איחורים, משימות ותשלומים</label><label class="c"><input type="checkbox" data-ch="prem" data-id="weekly" ${db.set.rem.weekly?'checked':''}>סיכום שבועי ביום ראשון</label><label class="c"><input type="checkbox" data-ch="prem" data-id="monthly" ${db.set.rem.monthly?'checked':''}>הודעה ב-1 לחודש שהדוח החודשי מוכן</label>
@@ -1036,11 +1059,13 @@ function webPanels(){setTimeout(pushStatus,0);setTimeout(sheetBox,0);setTimeout(
 async function loadAdm(){S.admT=Date.now();try{S.adm=await API('admin/users');S.admT=Date.now();render()}catch(e){toast(e.message)}}
 V.admin=()=>{const a=S.adm;if(!S.admT||Date.now()-S.admT>4000)setTimeout(loadAdm,0);if(!a)return'<div class="panel empty">טוען…</div>';const pc=Math.round(a.total/a.max*100);
  const sel=(u,k,o)=>`<select data-ch="adm${k}" data-id="${esc(u.email)}" aria-label="${k==='status'?'מצב':'תפקיד'} של ${esc(u.email)}" ${u.email===a.owner?'disabled':''}>${o.map(([v,l])=>`<option value="${v}" ${u[k]===v?'selected':''}>${l}</option>`).join('')}</select>`;
- return`<div class="hd"><h1>ניהול משתמשים</h1><p>כל משתמש רואה רק את הנתונים שלו. כאן מאשרים, חוסמים ומוסיפים מנהלים.</p></div>
+ const own=u=>u.email===a.owner,qo=(u,k,def,opts,unit)=>{const v=u.q[k==='reads'?'r':'mb'];const cur=v==null?'':String(v);const all=[['',`רגיל (${own(u)?'ללא הגבלה':def+unit})`],...opts.filter(x=>x!==def).map(x=>[String(x),x+unit]),['-1','ללא הגבלה']];if(cur&&!all.some(x=>x[0]===cur))all.splice(1,0,[cur,cur+unit]);return`<select data-ch="admq${k}" data-id="${esc(u.email)}" aria-label="${k==='reads'?'קריאות מסמכים ביום':'מקום לקבצים'} של ${esc(u.email)}">${all.map(([x,l])=>`<option value="${x}" ${x===cur?'selected':''}>${l}</option>`).join('')}</select>`};
+ const qsel=u=>`<div class="qbox"><label>קריאות ביום ${qo(u,'reads',a.def.reads,[15,30,50,100],'')}</label><small class="mut">היום: ${u.readsToday}</small><label>מקום ${qo(u,'mb',a.def.mb,[100,250,500],' MB')}</label></div>`;
+ return`<div class="hd"><h1>ניהול משתמשים</h1><p>כל משתמש רואה רק את הנתונים שלו. כאן מאשרים, חוסמים, מוסיפים מנהלים ומשנים מכסות.</p></div>
  <div class="two"><section class="panel"><h2>הרשמה</h2><label class="c"><input type="checkbox" data-ch="admopen" ${a.open?'checked':''}>כל מי שנכנס עם גוגל מתחיל לעבוד מיד, בלי אישור</label><p class="mut" style="margin-top:6px">כשזה כבוי, משתמש חדש ממתין עד שתאשר אותו כאן.</p><form class="li" id="admadd" style="margin-top:12px"><input name="e" type="email" dir="ltr" placeholder="name@gmail.com" aria-label="מייל של משתמש חדש"><button class="btn">אישור מראש</button></form></section>
  <section class="panel"><h2>מקום לקבצים</h2><div class="meter"><i style="width:${Math.min(100,pc)}%"></i></div><p style="margin-top:8px">${fmtB(a.total)} מתוך ${fmtB(a.max)} (${pc}%)</p><p class="mut" style="margin-top:4px">המקום משותף לכל המשתמשים. כשהוא מתמלא, אי אפשר להעלות קבצים חדשים.</p></section></div>
- <div class="tw"><table><thead><tr><th>משתמש</th><th>מצב</th><th>תפקיד</th><th>קבצים</th><th>נכנס לאחרונה</th><th></th></tr></thead><tbody>${a.users.map(u=>`<tr><td><b>${esc(u.name||'—')}</b><br><small class="mut" dir="ltr">${esc(u.email)}</small>${u.email===a.owner?' <span class="tag g">מנהל ראשי</span>':''}</td><td>${sel(u,'status',[['active','פעיל'],['pending','ממתין'],['blocked','חסום']])}</td><td>${sel(u,'role',[['user','משתמש'],['admin','מנהל']])}</td><td>${u.files} (${fmtB(u.bytes)})</td><td>${u.seen?fmt(iso(new Date(u.seen))):'עוד לא נכנס'}</td><td>${u.email===a.owner?'':B('admdel','מחיקה','s d',u.email)}</td></tr>`).join('')}</tbody></table></div>`};
-Object.assign(C,{admstatus:(id,e)=>admSet({email:id,status:e.value}),admrole:(id,e)=>admSet({email:id,role:e.value}),admopen:(_,e)=>POST('admin/settings',{open:e.checked}).then(loadAdm).then(()=>toast(e.checked?'ההרשמה פתוחה לכולם':'משתמשים חדשים ימתינו לאישור')).catch(x=>toast(x.message))});
+ <div class="tw"><table><thead><tr><th>משתמש</th><th>מצב</th><th>תפקיד</th><th>קבצים</th><th>מכסות</th><th>נכנס לאחרונה</th><th></th></tr></thead><tbody>${a.users.map(u=>`<tr><td><b>${esc(u.name||'—')}</b><br><small class="mut" dir="ltr">${esc(u.email)}</small>${u.email===a.owner?' <span class="tag g">מנהל ראשי</span>':''}</td><td>${sel(u,'status',[['active','פעיל'],['pending','ממתין'],['blocked','חסום']])}</td><td>${sel(u,'role',[['user','משתמש'],['admin','מנהל']])}</td><td>${u.files} (${fmtB(u.bytes)})</td><td>${qsel(u)}</td><td>${u.seen?fmt(iso(new Date(u.seen))):'עוד לא נכנס'}</td><td>${u.email===a.owner?'':B('admdel','מחיקה','s d',u.email)}</td></tr>`).join('')}</tbody></table></div>`};
+Object.assign(C,{admstatus:(id,e)=>admSet({email:id,status:e.value}),admrole:(id,e)=>admSet({email:id,role:e.value}),admqreads:(id,e)=>admSet({email:id,quota:{reads:e.value===''?null:+e.value}}),admqmb:(id,e)=>admSet({email:id,quota:{mb:e.value===''?null:+e.value}}),admopen:(_,e)=>POST('admin/settings',{open:e.checked}).then(loadAdm).then(()=>toast(e.checked?'ההרשמה פתוחה לכולם':'משתמשים חדשים ימתינו לאישור')).catch(x=>toast(x.message))});
 async function admSet(o){try{await POST('admin/user',o);await loadAdm();toast('נשמר')}catch(x){toast(x.message);loadAdm()}}
 Object.assign(A,{admdel:async id=>{if(await ask('למחוק את המשתמש?',`<p dir="ltr">${esc(id)}</p><p>כל העבודות, המשימות והקבצים שלו יימחקו לצמיתות, ואי אפשר לבטל את זה.</p>`,'מחיקה לצמיתות',1))admSet({email:id,remove:true})}});
 document.addEventListener('submit',e=>{if(e.target.id!=='admadd')return;e.preventDefault();const v=e.target.e.value.trim();if(v)admSet({email:v,add:true})});

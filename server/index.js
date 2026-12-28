@@ -116,6 +116,8 @@ async function api(req, env, url) {
     const buf = await req.arrayBuffer(); if (buf.byteLength > MAXFILE || !buf.byteLength) fail(413, "הקובץ ריק או גדול מ-10MB.");
     const tot = (await env.DB.prepare("SELECT COALESCE(SUM(size),0) t FROM files").first()).t;
     if (tot + buf.byteLength > MAXTOTAL) fail(507, "נגמר המקום לקבצים באתר. צריך לפנות למנהל.");
+    const qb = (await quota(env, E)).bytes;
+    if (qb !== Infinity) { const mine = (await env.DB.prepare("SELECT COALESCE(SUM(size),0) t FROM files WHERE email=?").bind(E).first()).t; if (mine + buf.byteLength > qb) fail(507, `הגעת למכסת המקום שלך (${Math.round(qb / 1048576)} MB). אפשר למחוק קבלות ישנות, או לבקש מהמנהל עוד מקום.`) }
     const id = rnd(18);
     await env.FILES.put(id, buf);
     await env.DB.prepare("INSERT INTO files (id,email,name,mime,size,created) VALUES (?,?,?,?,?,?)").bind(id, E, name, mime, buf.byteLength, Date.now()).run();
@@ -141,7 +143,7 @@ async function api(req, env, url) {
     if (!buf.byteLength || buf.byteLength > 6 * 1024 * 1024) fail(413, "הקובץ גדול מדי לקריאה. אפשר לצלם שוב באיכות נמוכה יותר.");
     const day = new Date().toISOString().slice(0, 10), rk = "rl:" + E + ":" + day;
     const used = +(await sget(env, rk) || 0);
-    if (used >= READS_PER_DAY) fail(429, "הגעת למכסת הקריאות להיום. אפשר להמשיך מחר, או למלא ידנית.");
+    if (used >= (await quota(env, E)).reads) fail(429, "הגעת למכסת הקריאות להיום. אפשר להמשיך מחר, למלא ידנית, או לבקש מהמנהל מכסה גדולה יותר.");
     await sput(env, rk, String(used + 1), 2 * 86400);
     return json(await readDoc(env, buf, type, String(req.headers.get("x-biz") ? decodeURIComponent(req.headers.get("x-biz")) : "").slice(0, 80)));
   }
@@ -181,7 +183,8 @@ async function api(req, env, url) {
   if (p === "sheet/off" && m === "POST") { const old = await sget(env, "st:" + E); if (old) await sdel(env, "sk:" + old); await sdel(env, "st:" + E); return json({ ok: true }) }
   if (p === "usage" && m === "GET") {
     const mine = await env.DB.prepare("SELECT COUNT(*) n, COALESCE(SUM(size),0) s FROM files WHERE email=?").bind(E).first(), tot = (await env.DB.prepare("SELECT COALESCE(SUM(size),0) t FROM files").first()).t;
-    return json({ files: mine.n, bytes: mine.s, total: tot, max: MAXTOTAL });
+    const qb = (await quota(env, E)).bytes;
+    return json({ files: mine.n, bytes: mine.s, total: tot, max: MAXTOTAL, mine: qb === Infinity ? null : qb });
   }
   /* admin */
   if (p.startsWith("admin/")) {
@@ -190,10 +193,23 @@ async function api(req, env, url) {
     if (q === "users" && m === "GET") {
       const r = await env.DB.prepare("SELECT u.email,u.name,u.status,u.role,u.created,u.seen,(SELECT COUNT(*) FROM files f WHERE f.email=u.email) files,(SELECT COALESCE(SUM(size),0) FROM files f WHERE f.email=u.email) bytes FROM users u ORDER BY u.status='pending' DESC, u.created DESC").all();
       const tot = (await env.DB.prepare("SELECT COALESCE(SUM(size),0) t FROM files").first()).t;
-      return json({ users: r.results, owner: owner(env), open: await setting(env, "open") === "1", total: tot, max: MAXTOTAL });
+      const qs = {}, day = new Date().toISOString().slice(0, 10), used = {};
+      for (const x of (await (await sdb(env)).prepare("SELECT k,v FROM kv2 WHERE k LIKE 'q:%' OR k LIKE 'rl:%'").all()).results) {
+        if (x.k.startsWith("q:")) { try { qs[x.k.slice(2)] = JSON.parse(x.v) } catch {} }
+        else if (x.k.endsWith(":" + day)) used[x.k.slice(3, -11)] = +x.v;
+      }
+      for (const x of r.results) { x.q = qs[x.email] || {}; x.readsToday = used[x.email] || 0 }
+      return json({ users: r.results, owner: owner(env), open: await setting(env, "open") === "1", total: tot, max: MAXTOTAL, def: { reads: READS_PER_DAY, mb: STORE_PER_USER / 1048576 } });
     }
     if (q === "user" && m === "POST") {
       const b = await body(req), em = String(b.email || "").toLowerCase();
+      if (b.quota) {
+        const ok = v => v === null || v === -1 || (Number.isInteger(v) && v > 0 && v <= 100000);
+        const cur = await sget(env, "q:" + em, true) || {}, nq = { ...cur };
+        for (const [k, f] of [["r", "reads"], ["mb", "mb"]]) if (f in b.quota) { const v = b.quota[f]; if (!ok(v)) fail(400, "מכסה לא תקינה."); if (v === null) delete nq[k]; else nq[k] = v }
+        if (Object.keys(nq).length) await sput(env, "q:" + em, nq); else await sdel(env, "q:" + em);
+        return json({ ok: true });
+      }
       if (em === owner(env)) fail(400, "אי אפשר לשנות את המנהל הראשי.");
       if (b.add) { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) fail(400, "כתובת מייל לא תקינה."); await env.DB.prepare("INSERT OR IGNORE INTO users (email,name,status,role,created) VALUES (?,?,?,?,?)").bind(em, "", "active", "user", Date.now()).run() }
       if (b.status) { if (!["active", "pending", "blocked"].includes(b.status)) fail(400, "מצב לא תקין."); await env.DB.prepare("UPDATE users SET status=? WHERE email=?").bind(b.status, em).run() }
@@ -201,6 +217,7 @@ async function api(req, env, url) {
       if (b.remove) {
         const fs = await env.DB.prepare("SELECT id FROM files WHERE email=?").bind(em).all();
         for (const f of fs.results) await env.FILES.delete(f.id);
+        await sdel(env, "q:" + em);
         await env.DB.batch([env.DB.prepare("DELETE FROM files WHERE email=?").bind(em), env.DB.prepare("DELETE FROM data WHERE email=?").bind(em), env.DB.prepare("DELETE FROM users WHERE email=?").bind(em)]);
       }
       return json({ ok: true });
@@ -211,7 +228,13 @@ async function api(req, env, url) {
 }
 
 
-const READS_PER_DAY = 15;
+const READS_PER_DAY = 15, STORE_PER_USER = 100 * 1024 * 1024;
+// Per-user quotas the admin can change: -1 = no limit, missing = the default. The main admin has no limits by default.
+async function quota(env, email) {
+  const q = await sget(env, "q:" + email, true) || {}, own = email === owner(env);
+  const pick = (v, d) => v === -1 ? Infinity : v > 0 ? v : own ? Infinity : d;
+  return { reads: pick(q.r, READS_PER_DAY), bytes: q.mb > 0 ? q.mb * 1048576 : pick(q.mb, STORE_PER_USER), raw: q };
+}
 const OCR_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct", OCR_BACKUP = "@cf/mistralai/mistral-small-3.1-24b-instruct";
 const TXT_MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-4-scout-17b-16e-instruct"];
 const OCR_PROMPT = "Transcribe ALL the text in this image exactly as written, line by line, keeping Hebrew text in its original Hebrew letters and numbers exactly as printed. For tables, write each row on one line with cells separated by ' | '. Output only the transcription.";
