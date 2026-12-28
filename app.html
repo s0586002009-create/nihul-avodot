@@ -427,7 +427,7 @@ const TPL=()=>[
  {id:'ready',name:'העבודה מוכנה',text:'שלום {איש קשר},\nהעבודה עבור {מוסד} מוכנה: {עבודה}.\nאשמח לשמוע אם הכול לשביעות רצונכם.'}];
 const num=v=>{if(v===''||v==null)return null;const n=typeof v==='number'?v:parseFloat(String(v).replace(/[^\d.\-]/g,''));return isFinite(n)?n:null};
 const str=v=>v==null?'':String(v);
-const blank=()=>({v:1,jobs:[],tasks:[],orgs:[],receipts:[],invoices:[],trash:[],biz:mkBiz({}),offers:OFFERS(),stages:STAGES(),tpl:TPL(),set:{theme:'light',lastBackup:'',changed:false,rem:{daily:false,weekly:false,monthly:false,cal:false,hour:7},restDays:[]}});
+const blank=()=>({v:1,jobs:[],tasks:[],orgs:[],receipts:[],invoices:[],trash:[],biz:mkBiz({}),offers:OFFERS(),stages:STAGES(),tpl:TPL(),set:{theme:'light',lastBackup:'',changed:false,rem:{daily:false,weekly:false,monthly:false,cal:false,hour:7},mail:{daily:true,weekly:true,monthly:true,hour:7},restDays:[]}});
 const mkJob=o=>({id:str(o.id)||uid(),org:str(o.org).trim(),contact:str(o.contact).trim(),inquiry:okDate(o.inquiry),req:str(o.req),price:num(o.price),offer:str(o.offer),offerAt:okDate(o.offerAt),deadline:okDate(o.deadline),stage:str(o.stage),advSum:num(o.advSum),advDate:okDate(o.advDate),demand:!!o.demand,demandAt:okDate(o.demandAt),balDate:okDate(o.balDate),balAuto:!!o.balAuto,receipt:!!o.receipt,notes:str(o.notes),sample:!!o.sample});
 const mkRc=o=>({id:str(o.id)||uid(),date:okDate(o.date),sum:num(o.sum),client:str(o.client).trim(),num:str(o.num).trim(),bank:!!o.bank,bankDate:okDate(o.bankDate),job:str(o.job),notes:str(o.notes),file:str(o.file),fname:str(o.fname),fsize:num(o.fsize)||0,ftype:str(o.ftype)});
 const BIZ=WEB?{name:'',taxId:'',phone:'',email:'',bank:'',branch:'',account:'',holder:'',legal:'העסק פטור ממע"מ לפי סעיף 31(3) לחוק מע"מ.\nקבלה כדין תופק ותישלח מיד עם קבלת התשלום בפועל.'}:{};
@@ -440,7 +440,7 @@ function norm(x){if(!x||!Array.isArray(x.jobs)||!Array.isArray(x.tasks))throw Er
   b.jobs=x.jobs.map(mkJob);b.tasks=x.tasks.map(mkTask);const ar=k=>Array.isArray(x[k])?x[k]:[];b.receipts=ar('receipts').map(mkRc);b.invoices=ar('invoices').map(mkInv);b.trash=ar('trash').map(str);b.biz=mkBiz(x.biz||{});
   b.orgs=(Array.isArray(x.orgs)?x.orgs:[]).map(o=>({name:str(o.name),phone:str(o.phone),email:str(o.email),notes:str(o.notes)}));
   b.tpl.forEach(t=>{const y=(x.tpl||[]).find(z=>z.id===t.id);if(y)t.text=str(y.text)});
-  const s=x.set||{};const rm=s.rem||{};b.set={theme:s.theme==='dark'?'dark':'light',lastBackup:okDate(s.lastBackup),changed:!!s.changed,rem:{daily:!!rm.daily,weekly:!!rm.weekly,monthly:!!rm.monthly,cal:!!rm.cal,hour:Math.max(5,Math.min(22,Math.floor(num(rm.hour)||7)))},restDays:(Array.isArray(s.restDays)?s.restDays:[]).map(okDate).filter(Boolean)};return b}
+  const s=x.set||{};const rm=s.rem||{};b.set={theme:s.theme==='dark'?'dark':'light',lastBackup:okDate(s.lastBackup),changed:!!s.changed,rem:{daily:!!rm.daily,weekly:!!rm.weekly,monthly:!!rm.monthly,cal:!!rm.cal,hour:Math.max(5,Math.min(22,Math.floor(num(rm.hour)||7)))},mail:(ml=>({daily:ml.daily!==false,weekly:ml.weekly!==false,monthly:ml.monthly!==false,hour:Math.max(5,Math.min(22,Math.floor(num(ml.hour)||7)))}))(s.mail||{}),restDays:(Array.isArray(s.restDays)?s.restDays:[]).map(okDate).filter(Boolean)};return b}
 let db=blank(),undo=[],saveErr='';
 function load(){let r=null;try{r=localStorage.getItem(KEY)}catch(e){saveErr='הדפדפן חוסם שמירה. אפשר לעבוד, אבל חובה לגבות לקובץ לפני סגירה.';return}
   if(r){try{db=norm(JSON.parse(r))}catch(e){try{localStorage.setItem(KEY+'-broken',r)}catch(_){}saveErr='הנתונים השמורים לא נקראו כראוי. אפשר לשחזר מגיבוי דרך ההגדרות.'}}}
@@ -949,6 +949,18 @@ function pushPlan(){const r=db.set.rem,P={},t=today();if(r.daily||r.weekly||r.mo
   if(r.monthly&&d.slice(8)==='01'){ti=ti||'דוח חודשי';parts.push(`הדוח של ${MON[(+d.slice(5,7)+10)%12]} מוכן באתר, בעמוד ההכנסות.`)}
   if(parts.length)P[d]={t:ti,b:parts.join('\n'),u:'/'}}
  return{h:r.hour,d:P}}
+
+/* email plan: the same reminders, written out more fully, for the next 21 days */
+const mT=v=>moneyT(v).replace(/\u200e/g,'');
+function mailPlan(){const r=db.set.mail,P={},t=today();for(let i=0;i<21;i++){const d=addD(t,i);if(rest(d))continue;const wd=D(d).getDay(),S=[];let ti='';
+  if(r.daily){const L=dayLines(d);if(L.length){const tk=db.tasks.filter(x=>!x.done&&x.due===d).slice(0,6).map(x=>'משימה: '+x.title);ti='בוקר טוב: '+L[0];S.push({h:'היום',L:[...L,...tk]})}}
+  if(r.weekly&&wd===0){const w=weekSum(d),up=inP('active').filter(j=>j.deadline&&j.deadline>=d&&j.deadline<addD(d,7)).sort((a,b)=>cmpD(a.deadline,b.deadline)).slice(0,8);
+   const L=[`נכנס בשבוע האחרון: ${mT(w.inW)}`,`מחכה לתשלום: ${mT(w.cs)}${w.cn?` (${w.cn===1?'עבודה אחת':w.cn+' עבודות'})`:''}`,`דד־ליינים השבוע: ${w.next}`,...up.map(j=>`${fmt(j.deadline)}: ${title(j)}`)];
+   if(w.old)L.push(`הכי הרבה זמן מחכה לתשלום: ${title(w.old)}, ${mT(rem(w.old))}`);ti=ti||'סיכום שבועי';S.push({h:'סיכום שבועי',L})}
+  if(r.monthly&&d.slice(8)==='01'){const ym=ymPrev(ymOf(d)),m=monthData(ym);const L=[`נכנס ב${ymName(ym)}: ${mT(m.tot)}`,m.pv?`בחודש שלפני: ${mT(m.pv)}`:'',`עבודות שנסגרו ושולמו: ${m.done}`,`קבלות שנרשמו: ${m.rc.length}`,...m.orgs.slice(0,5).map(([o,v])=>`${o}: ${mT(v)}`)].filter(Boolean);
+   ti=ti||'דוח חודשי: '+ymName(ym);S.push({h:'דוח חודשי: '+ymName(ym),L})}
+  if(S.length)P[d]={t:ti,s:S}}
+ return{h:r.hour,d:P}}
 /* ---------- Google Drive mode ---------- */
 const run=(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
 let info={},rev=0,dirty=false,busy=false,again=false,lastErr='',mirT;
@@ -997,7 +1009,7 @@ window.__webcall=async(fn,a)=>{switch(fn){
  case'api_rev':return API('rev');
  case'api_save':return POST('save',{json:a[0],base:a[1],force:!!a[2]});
  case'api_trash':return POST('trash',{ids:a[0]});
- case'api_mirror':syncPush();return true;
+ case'api_mirror':syncPush();syncMail();return true;
  default:throw Error('לא זמין בגרסת האתר')}};
 const soloCard=(h)=>{document.body.className='solo';document.body.innerHTML=`<main class="solo-in"><div class="brand2">ניהול עבודות<small>ומשימות</small></div><div class="panel solo-card">${h}</div></main><div id="toast" class="toast" role="status" hidden></div>`};
 const GSVG='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
@@ -1048,12 +1060,15 @@ async function webLogout(){try{await POST('logout')}catch(e){}location.replace('
 function webChrome(){const top=$('.top');top.insertAdjacentHTML('beforeend',`<span class="who" title="${esc(ME.email)}">${esc(ME.name||ME.email)}</span><button class="btn s" id="lo">יציאה</button>`);$('#lo').onclick=async()=>{if(dirty||busy){toast('מחכים שהשמירה תסתיים…');await new Promise(r=>setTimeout(r,1500))}webLogout()};
  if(ME.admin){NAV.push(0,['admin','ניהול משתמשים',()=>S.adm?S.adm.users.filter(u=>u.status==='pending').length||'':'']);loadAdm()}}
 const fmtB=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.ceil(n/1024)+' KB';
-function webPanels(){setTimeout(pushStatus,0);setTimeout(sheetBox,0);setTimeout(async()=>{try{const u=await API('usage');const e=$('#usage');if(e)e.innerHTML=`הקבצים שלך: ${u.files} (${fmtB(u.bytes)}${u.mine?` מתוך ${fmtB(u.mine)}`:''}). מקום פנוי באתר: ${fmtB(Math.max(0,u.max-u.total))} מתוך ${fmtB(u.max)}.`}catch(x){}},0);
+function webPanels(){setTimeout(pushStatus,0);setTimeout(mailStatus,0);setTimeout(sheetBox,0);setTimeout(async()=>{try{const u=await API('usage');const e=$('#usage');if(e)e.innerHTML=`הקבצים שלך: ${u.files} (${fmtB(u.bytes)}${u.mine?` מתוך ${fmtB(u.mine)}`:''}). מקום פנוי באתר: ${fmtB(Math.max(0,u.max-u.total))} מתוך ${fmtB(u.max)}.`}catch(x){}},0);
  return`<section class="panel"><h2>שמירה באתר</h2><p class="mut">כל שינוי נשמר לבד באתר, בחשבון <b dir="ltr">${esc(ME.email)}</b>. רק לך יש גישה לנתונים ולקבצים שלך.</p><p id="usage" class="mut" style="margin:8px 0"></p><div class="btns" style="margin-top:10px">${B('backup','גיבוי לקובץ')}${B('restore','שחזור מגיבוי')}</div><p class="mut" style="margin-top:8px;font-size:13.5px">"שחזור מגיבוי" מעביר לכאן גם נתונים מהגרסה הקודמת של המערכת.</p></section>
  <section class="panel"><h2>התראות בטלפון ובמחשב</h2><p class="mut">תזכורת קצרה בשעה שבחרת: מה דחוף היום, מה באיחור ומה מחכה לתשלום. בשבת ובחג לא נשלחות התראות.</p><p class="pushst" id="pushst">בודק…</p><div class="btns" id="pushb"></div>
  <div style="margin-top:12px;display:grid;gap:8px"><label class="c"><input type="checkbox" data-ch="prem" data-id="daily" ${db.set.rem.daily?'checked':''}>סיכום בוקר: דד־ליינים, איחורים, משימות ותשלומים</label><label class="c"><input type="checkbox" data-ch="prem" data-id="weekly" ${db.set.rem.weekly?'checked':''}>סיכום שבועי ביום ראשון</label><label class="c"><input type="checkbox" data-ch="prem" data-id="monthly" ${db.set.rem.monthly?'checked':''}>הודעה ב-1 לחודש שהדוח החודשי מוכן</label>
  <label class="f" style="max-width:200px">שעת ההתראה<select data-ch="premh">${Array.from({length:18},(_,i)=>i+5).map(h=>`<option value="${h}" ${h===db.set.rem.hour?'selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('')}</select></label></div>
  <p class="mut" style="margin-top:10px;font-size:13.5px">באייפון ההתראות עובדות רק מהאייקון במסך הבית: בספארי לוחצים על "שיתוף", בוחרים "הוספה למסך הבית", ומפעילים מתוך האייקון.</p></section>
+ <section class="panel"><h2>תזכורות במייל</h2><p class="mut">המייל נשלח מתיבת ה-Gmail שלך אל עצמך. Google יבקש ממך אישור לשליחה בלבד: האתר לא יכול לקרוא את המיילים שלך. בשבת ובחג לא נשלחים מיילים.</p><p class="pushst" id="mailst">בודק…</p><div class="btns" id="mailb"></div>
+ <div style="margin-top:12px;display:grid;gap:8px"><label class="c"><input type="checkbox" data-ch="pmail" data-id="daily" ${db.set.mail.daily?'checked':''}>מייל בוקר: מה דחוף היום, איחורים, משימות ותשלומים (רק כשיש מה לספר)</label><label class="c"><input type="checkbox" data-ch="pmail" data-id="weekly" ${db.set.mail.weekly?'checked':''}>סיכום שבועי ביום ראשון: מה נכנס, מה מחכה, ודד־ליינים לשבוע</label><label class="c"><input type="checkbox" data-ch="pmail" data-id="monthly" ${db.set.mail.monthly?'checked':''}>דוח חודשי ב-1 לחודש</label>
+ <label class="f" style="max-width:200px">שעת המייל<select data-ch="pmailh">${Array.from({length:18},(_,i)=>i+5).map(h=>`<option value="${h}" ${h===db.set.mail.hour?'selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('')}</select></label></div></section>
  <section class="panel"><h2>גיליון גוגל שמתעדכן לבד</h2><p class="mut">אפשרות לבחירה: הנתונים שלך מופיעים גם בגוגל שיטס, ומתעדכנים לבד בערך פעם בשעה. טוב לצפייה, לסינון ולשיתוף עם רואה החשבון. את העריכה עושים כאן באתר.</p><div id="sheetbox" style="margin-top:10px"><p class="mut">בודק…</p></div></section>
  <section class="panel"><h2>תזכורות ביומן גוגל</h2><p class="mut">בתוך עבודה עם דד ליין, ובתוך משימה עם תאריך, יש כפתור "ליומן". כדי לקבל מייל מהיומן: ביומן גוגל, "הגדרות" > היומן שלך > "התראות על אירועים של יום שלם" > "אימייל".</p></section>`}
 async function loadAdm(){S.admT=Date.now();try{S.adm=await API('admin/users');S.admT=Date.now();render()}catch(e){toast(e.message)}}
@@ -1075,7 +1090,7 @@ async function webStart(){const h=new URLSearchParams(location.hash.slice(1));
  if(h.get('id_token')){try{await POST('login',{token:h.get('id_token')})}catch(e){return webLogin(e.message)}}
  let me;try{me=await API('me')}catch(e){return webLogin(e.message)}
  if(!me.email)return webLogin();if(me.status!=='active')return webWait(me);
- ME=me;webChrome();boot();setTimeout(()=>syncPush(),6000)}
+ ME=me;webChrome();boot();setTimeout(()=>syncPush(),6000);setTimeout(async()=>{try{mailOn=(await API('mail')).on;syncMail()}catch(e){}},7000)}
 /* ---------- push notifications (phone and computer) ---------- */
 const PUSH_OK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const u8key=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
@@ -1108,4 +1123,16 @@ Object.assign(A,{sheeton:async()=>{if($('#sheetbox .shrow')&&!(await ask('ליצ
  sheetoff:async()=>{if(!(await ask('לכבות את הגיליון?','<p>הגיליון בגוגל שיטס יפסיק להתעדכן. הנתונים באתר לא נפגעים.</p>','כיבוי',1)))return;try{await POST('sheet/off');sheetBox(null);toast('הגיליון כובה')}catch(e){toast(e.message)}}});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 webStart();
+
+/* ---------- email reminders (each user's own Gmail, to himself) ---------- */
+let mailOn=false,mpLast='';
+async function mailStatus(){const st=$('#mailst'),bt=$('#mailb');if(!st)return;let r;try{r=await API('mail')}catch(e){st.textContent=e.message;return}mailOn=r.on;
+ if(!r.ready){st.textContent='שליחת מיילים עוד לא הופעלה באתר.';bt.innerHTML='';return}
+ st.innerHTML=r.on?'<b>מחובר.</b> המיילים שסימנת יישלחו מהתיבה שלך אל עצמך.':'לא מחובר.';
+ bt.innerHTML=r.on?B('mailtest','שליחת מייל ניסיון','s')+B('mailoff','ניתוק','s'):B('mailon','חיבור המייל שלי','p');if(r.on)syncMail(true)}
+async function syncMail(force){if(!force&&!mailOn)return;const j=JSON.stringify(mailPlan());if(j===mpLast)return;try{await POST('mail/plan',{plan:JSON.parse(j)});mpLast=j}catch(e){}}
+Object.assign(A,{mailon:async()=>{try{const r=await POST('mail/start');location.href=r.url}catch(e){toast(e.message)}},
+ mailtest:async()=>{try{await syncMail(true);await POST('mail/test');toast('נשלח מייל ניסיון. הוא יופיע בתיבה שלך בעוד רגע.')}catch(e){toast(e.message)}},
+ mailoff:async()=>{if(!(await ask('לנתק את המיילים?','<p>לא יישלחו יותר תזכורות במייל, וההרשאה ש-Google נתן לאתר תבוטל.</p>','ניתוק')))return;try{await POST('mail/off');mpLast='';toast('המיילים נותקו');mailStatus()}catch(e){toast(e.message)}}});
+Object.assign(C,{pmail:(k,e)=>{commit('ההגדרה נשמרה',()=>db.set.mail[k]=e.checked);syncMail()},pmailh:(_,e)=>{commit('שעת המייל נשמרה',()=>db.set.mail.hour=+e.value);syncMail()}});
 </script></body></html>

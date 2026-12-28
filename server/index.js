@@ -174,6 +174,35 @@ async function api(req, env, url) {
     await sput(env, rk, String(n + 1), 2 * 86400);
     return json({ sent: await pushAll(env, E, { t: "ניהול עבודות", b: "ההתראות עובדות. כך תיראה התזכורת של הבוקר.", u: "/", tag: "test" }) });
   }
+  if (p === "mail" && m === "GET") return json({ ready: !!env.GOOGLE_CLIENT_SECRET, on: !!(await sget(env, "gm:" + E)) });
+  if (p === "mail/start" && m === "POST") {
+    if (!env.GOOGLE_CLIENT_SECRET) fail(503, "שליחת מיילים עוד לא הופעלה באתר.");
+    const st = rnd(24); await sput(env, "gs:" + st, E, 900);
+    const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    u.search = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, response_type: "code", scope: "openid email https://www.googleapis.com/auth/gmail.send", redirect_uri: url.origin + "/auth/gmail", access_type: "offline", prompt: "consent", login_hint: E, state: st });
+    return json({ url: u.href });
+  }
+  if (p === "mail/plan" && m === "POST") {
+    const b = await body(req, 60000), pl = b.plan || {}, d = {}, cl = (v, n) => String(v || "").slice(0, n);
+    for (const [k, v] of Object.entries(pl.d || {}).slice(0, 31)) if (/^\d{4}-\d{2}-\d{2}$/.test(k) && v && Array.isArray(v.s)) d[k] = { t: cl(v.t, 90), s: v.s.slice(0, 4).map(x => ({ h: cl(x.h, 60), L: (Array.isArray(x.L) ? x.L : []).slice(0, 14).map(y => cl(y, 220)) })) };
+    const h = Math.max(5, Math.min(22, Math.floor(+pl.h || 7)));
+    if (Object.keys(d).length) await sput(env, "mp:" + E, { h, d }); else await sdel(env, "mp:" + E);
+    return json({ ok: true });
+  }
+  if (p === "mail/test" && m === "POST") {
+    const day = new Date().toISOString().slice(0, 10), rk = "mt:" + E + ":" + day, n = +(await sget(env, rk) || 0);
+    if (n >= 5) fail(429, "נשלחו היום מספיק מיילי ניסיון.");
+    await sput(env, rk, String(n + 1), 2 * 86400);
+    const pl = await sget(env, "mp:" + E, true), first = pl && pl.d && Object.keys(pl.d).sort()[0];
+    await mailSend(env, E, first ? { ...pl.d[first], t: "דוגמה: " + pl.d[first].t } : { t: "ניהול עבודות: המיילים עובדים", s: [{ h: "", L: ["כך יגיעו התזכורות שבחרת, מהתיבה שלך אל עצמך."] }] }, true);
+    return json({ ok: true });
+  }
+  if (p === "mail/off" && m === "POST") {
+    const enc = await sget(env, "gm:" + E);
+    if (enc) { try { const rt = await unseal(env, enc); await fetch("https://oauth2.googleapis.com/revoke", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: rt }) }) } catch {} }
+    await sdel(env, "gm:" + E); await sdel(env, "mp:" + E);
+    return json({ ok: true });
+  }
   if (p === "sheet" && m === "GET") return json({ token: await sget(env, "st:" + E) });
   if (p === "sheet/on" && m === "POST") {
     const old = await sget(env, "st:" + E); if (old) await sdel(env, "sk:" + old);
@@ -217,7 +246,7 @@ async function api(req, env, url) {
       if (b.remove) {
         const fs = await env.DB.prepare("SELECT id FROM files WHERE email=?").bind(em).all();
         for (const f of fs.results) await env.FILES.delete(f.id);
-        await sdel(env, "q:" + em);
+        await sdel(env, "q:" + em); await sdel(env, "gm:" + em); await sdel(env, "mp:" + em);
         await env.DB.batch([env.DB.prepare("DELETE FROM files WHERE email=?").bind(em), env.DB.prepare("DELETE FROM data WHERE email=?").bind(em), env.DB.prepare("DELETE FROM users WHERE email=?").bind(em)]);
       }
       return json({ ok: true });
@@ -348,6 +377,59 @@ async function pushAll(env, email, msg) {
   return sent;
 }
 const ilNow = () => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map(x => [x.type, x.value])); return { date: `${p.year}-${p.month}-${p.day}`, hour: +p.hour } };
+/* ---------- Email: each user sends to himself from his own Gmail (gmail.send only) ---------- */
+async function sealKey(env) { return crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", te.encode("gm-seal:" + env.SESSION_KEY)), "AES-GCM", false, ["encrypt", "decrypt"]) }
+async function seal(env, s) { const iv = crypto.getRandomValues(new Uint8Array(12)); return b64u(iv) + "." + b64u(new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await sealKey(env), te.encode(s)))) }
+async function unseal(env, v) { const [a, b] = String(v).split("."); return td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64u(a) }, await sealKey(env), unb64u(b))) }
+const mailPage = (msg, ok) => new Response(`<!doctype html><html lang=he dir=rtl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ניהול עבודות</title><body style="font-family:Arial,sans-serif;text-align:center;padding:60px 20px;background:#f3f4f1;color:#1d1d1b"><h1 style="font-size:22px">${ok ? "המיילים חוברו" : "החיבור לא הושלם"}</h1><p>${msg}</p><p><a href="/#settings" style="color:#1d1d1b">חזרה להגדרות</a></p>`, { status: ok ? 200 : 400, headers: { ...SEC, "content-type": "text/html; charset=utf-8" } });
+async function gmailCallback(req, env, url) {
+  const st = url.searchParams.get("state") || "", code = url.searchParams.get("code") || "";
+  const E = /^[\w-]{20,40}$/.test(st) ? await sget(env, "gs:" + st) : null;
+  if (!E) return mailPage("פג הזמן או שהקישור לא תקין. אפשר לנסות שוב מההגדרות.", false);
+  await sdel(env, "gs:" + st);
+  const u = await session(req, env);
+  if (!u || u.email !== E) return mailPage("צריך להיות מחובר לאתר באותו חשבון. אפשר לנסות שוב מההגדרות.", false);
+  if (!code) return mailPage("לא ניתן אישור לשליחת מיילים. אפשר לנסות שוב מההגדרות, בכל זמן.", false);
+  const r = await fetch((env.GOOGLE_TOKEN_URL || "https://oauth2.googleapis.com/token"), { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: url.origin + "/auth/gmail", grant_type: "authorization_code" }) });
+  const t = await r.json().catch(() => ({}));
+  if (!r.ok || !t.refresh_token || !t.id_token) return mailPage("Google לא אישר את החיבור. אפשר לנסות שוב.", false);
+  if (!String(t.scope || "").includes("gmail.send")) return mailPage("צריך לסמן את האישור לשליחת מיילים במסך של Google. אפשר לנסות שוב.", false);
+  let c = {}; try { c = JSON.parse(td.decode(unb64u(t.id_token.split(".")[1]))) } catch {}
+  if (String(c.email || "").toLowerCase() !== E || c.aud !== env.GOOGLE_CLIENT_ID) return mailPage("נבחר חשבון גוגל אחר מזה שמחובר לאתר. צריך לבחור את " + E.replace(/[<>&"]/g, "") + ".", false);
+  await sput(env, "gm:" + E, await seal(env, t.refresh_token));
+  return mailPage("מעכשיו התזכורות שבחרת יגיעו לתיבה שלך, ממך אל עצמך. אפשר לכבות בכל רגע בהגדרות.", true);
+}
+const hEsc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function mailHtml(m, origin) {
+  const sec = (m.s || []).map(x => `${x.h ? `<h2 style="font-size:16px;margin:22px 0 8px;padding-top:10px;border-top:2px solid #1d1d1b">${hEsc(x.h)}</h2>` : ""}${x.L.map(l => `<p style="margin:0 0 8px;font-size:15px;line-height:1.5">${hEsc(l)}</p>`).join("")}`).join("");
+  return `<!doctype html><html lang="he" dir="rtl"><body style="margin:0;background:#f3f4f1"><div dir="rtl" style="font-family:Arial,sans-serif;color:#1d1d1b;max-width:560px;margin:0 auto;padding:0 0 24px;text-align:right"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse"><tr><td height="6" style="background:#1d1d1b;font-size:0;line-height:0">&nbsp;</td><td height="6" style="background:#f5d800;font-size:0;line-height:0">&nbsp;</td><td height="6" style="background:#d4006f;font-size:0;line-height:0">&nbsp;</td><td height="6" style="background:#0093d3;font-size:0;line-height:0">&nbsp;</td></tr></table><div style="background:#fff;border:1px solid #d8d8d2;border-top:0;padding:20px 22px"><div style="font-size:13px;color:#666">ניהול עבודות</div><h1 style="font-size:20px;margin:4px 0 6px">${hEsc(m.t)}</h1>${sec}<p style="margin:22px 0 0"><a href="${origin}/" style="display:inline-block;background:#1d1d1b;color:#fff;text-decoration:none;padding:10px 18px;font-size:15px">כניסה למערכת</a></p></div><p style="font-size:12px;color:#777;padding:10px 22px">המייל נשלח מהתיבה שלך אל עצמך, כי ביקשת תזכורות במייל. לכיבוי: באתר, הגדרות וגיבוי, מיילים.</p></div></body></html>`;
+}
+const b64s = s => { const b = te.encode(s); let o = ""; for (let i = 0; i < b.length; i += 0x8000) o += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(o) };
+async function mailSend(env, email, m, strict) {
+  const enc = await sget(env, "gm:" + email); if (!enc) { if (strict) fail(400, "המיילים לא מחוברים. צריך לחבר קודם."); return false }
+  const tr = await fetch((env.GOOGLE_TOKEN_URL || "https://oauth2.googleapis.com/token"), { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, refresh_token: await unseal(env, enc), grant_type: "refresh_token" }) });
+  const tk = await tr.json().catch(() => ({}));
+  if (!tr.ok || !tk.access_token) { if (tk.error === "invalid_grant") { await sdel(env, "gm:" + email); await sdel(env, "mp:" + email) } if (strict) fail(400, "Google לא אישר את השליחה. כנראה ההרשאה בוטלה, וצריך לחבר מחדש."); return false }
+  const raw = [`From: =?UTF-8?B?${b64s("ניהול עבודות")}?= <${email}>`, `To: <${email}>`, `Subject: =?UTF-8?B?${b64s(m.t)}?=`, "MIME-Version: 1.0", "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", b64s(mailHtml(m, "https://nihul-avodot.chemed.workers.dev")).replace(/.{76}/g, "$&\r\n")].join("\r\n");
+  const r = await fetch((env.GMAIL_SEND_URL || "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"), { method: "POST", headers: { authorization: "Bearer " + tk.access_token, "content-type": "application/json" }, body: JSON.stringify({ raw: b64u(te.encode(raw)) }) });
+  if (!r.ok) { console.error("gmail", r.status, await r.text()); if (strict) fail(502, "השליחה דרך Gmail לא הצליחה. נסו שוב מאוחר יותר."); return false }
+  return true;
+}
+async function mailRun(env, now) {
+  const rows = (await (await sdb(env)).prepare("SELECT k FROM kv2 WHERE k LIKE 'mp:%'").all()).results || [];
+  for (const row of rows) {
+    const email = row.k.slice(3);
+    try {
+      const plan = await sget(env, "mp:" + email, true);
+      if (!plan || plan.h !== now.hour || !plan.d || !plan.d[now.date]) continue;
+      if (await sget(env, "md:" + email) === now.date) continue;
+      const u = await env.DB.prepare("SELECT status FROM users WHERE email=?").bind(email).first();
+      if (!u || (u.status !== "active" && email !== owner(env))) continue;
+      await sput(env, "md:" + email, now.date, 3 * 86400);
+      await mailSend(env, email, plan.d[now.date]);
+    } catch (e) { console.error(e) }
+  }
+}
 async function morningRun(env) {
   const now = ilNow(), db = await sdb(env);
   if (now.hour === 3) await db.prepare("DELETE FROM kv2 WHERE exp IS NOT NULL AND exp < ?").bind(Date.now()).run();
@@ -364,6 +446,7 @@ async function morningRun(env) {
       await pushAll(env, email, { ...plan.d[now.date], tag: "morning" });
     } catch (e) { console.error(e) }
   }
+  if (env.GOOGLE_CLIENT_SECRET) await mailRun(env, now);
 }
 
 
@@ -421,11 +504,12 @@ export default {
         const page = await appHtml(env); if (!page) return new Response("<!doctype html><meta charset=utf-8><body dir=rtl style=\"font-family:Arial;text-align:center;padding:60px\"><h1>האתר בהקמה</h1><p>נסו שוב בעוד כמה דקות.</p>", { status: 503, headers: { "content-type": "text/html; charset=utf-8" } });
         return new Response(page, { headers: { ...SEC, "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; object-src 'self' blob:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" } });
       }
+      if (url.pathname === "/auth/gmail") return await gmailCallback(req, env, url);
       { const sm = url.pathname.match(/^\/s\/([\w-]+)\/(\w+)\.csv$/); if (sm) return await sheetServe(env, sm[1], sm[2]) }
       if (url.pathname === "/manifest.webmanifest") return new Response(MANIFEST, { headers: { "content-type": "application/manifest+json; charset=utf-8", "cache-control": "public, max-age=3600" } });
       if (url.pathname === "/sw.js") return new Response(SW, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } });
       if (/^\/a\/[a-z0-9-]+\.(png|webp|svg|jpg|woff2)$/.test(url.pathname)) return await pub(url.pathname.slice(3));
-      if (url.pathname === "/privacy") return new Response('<!doctype html><html lang=he dir=rtl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>מדיניות פרטיות – ניהול עבודות</title><body style="font-family:Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.7;color:#222"><h1>מדיניות פרטיות – ניהול עבודות</h1><p>האתר משמש לניהול עבודות, משימות וקבלות אישיות.</p><h2>מה נשמר</h2><p>בכניסה עם Google נשמרים רק כתובת המייל והשם שלך, כדי לזהות אותך. הנתונים שאתה מזין (עבודות, משימות, הגדרות וקבצים שאתה מעלה) נשמרים בשרת האתר, בחשבון נפרד שרק אתה יכול לראות.</p><h2>מה לא עושים</h2><p>האתר אינו ניגש לדרייב, למייל או ליומן שלך, אינו מוכר מידע ואינו מעביר אותו לאף גורם. אין פרסומות ואין מעקב.</p><h2>מחיקה</h2><p>אפשר למחוק כל נתון מתוך המערכת, ולבקש ממנהל האתר למחוק את החשבון כולו.</p></body></html>', { headers: { ...SEC, "content-type": "text/html; charset=utf-8" } });
+      if (url.pathname === "/privacy") return new Response('<!doctype html><html lang=he dir=rtl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>מדיניות פרטיות – ניהול עבודות</title><body style="font-family:Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.7;color:#222"><h1>מדיניות פרטיות – ניהול עבודות</h1><p>האתר משמש לניהול עבודות, משימות וקבלות אישיות.</p><h2>מה נשמר</h2><p>בכניסה עם Google נשמרים רק כתובת המייל והשם שלך, כדי לזהות אותך. הנתונים שאתה מזין (עבודות, משימות, הגדרות וקבצים שאתה מעלה) נשמרים בשרת האתר, בחשבון נפרד שרק אתה יכול לראות.</p><h2>מה לא עושים</h2><p>האתר אינו ניגש לדרייב או ליומן שלך ואינו קורא את המיילים שלך. הוא אינו מוכר מידע ואינו מעביר אותו לאף גורם. אין פרסומות ואין מעקב.</p><h2>תזכורות במייל (רק אם בחרת)</h2><p>אם הפעלת בהגדרות תזכורות במייל, אתה נותן לאתר הרשאת Google אחת בלבד: שליחת מיילים (gmail.send). האתר משתמש בה רק כדי לשלוח מהתיבה שלך אל הכתובת שלך את התזכורות שבחרת. אין לו הרשאה לקרוא, למחוק או לשנות מיילים, והוא אינו שולח לאף כתובת אחרת. ההרשאה נשמרת מוצפנת, ואפשר לבטל אותה בכל רגע בהגדרות האתר (כפתור ניתוק) או בחשבון Google שלך. השימוש במידע שמתקבל מממשקי Google עומד במדיניות Google API Services User Data Policy, כולל דרישות השימוש המוגבל (Limited Use).</p><h2>מחיקה</h2><p>אפשר למחוק כל נתון מתוך המערכת, ולבקש ממנהל האתר למחוק את החשבון כולו.</p></body></html>', { headers: { ...SEC, "content-type": "text/html; charset=utf-8" } });
       if (url.pathname === "/favicon.ico") return new Response(null, { status: 204 });
       return new Response("לא נמצא", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
     } catch (e) {
