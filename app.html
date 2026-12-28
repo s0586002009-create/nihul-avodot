@@ -1066,7 +1066,7 @@ function webPanels(){setTimeout(pushStatus,0);setTimeout(mailStatus,0);setTimeou
  <div style="margin-top:12px;display:grid;gap:8px"><label class="c"><input type="checkbox" data-ch="prem" data-id="daily" ${db.set.rem.daily?'checked':''}>סיכום בוקר: דד־ליינים, איחורים, משימות ותשלומים</label><label class="c"><input type="checkbox" data-ch="prem" data-id="weekly" ${db.set.rem.weekly?'checked':''}>סיכום שבועי ביום ראשון</label><label class="c"><input type="checkbox" data-ch="prem" data-id="monthly" ${db.set.rem.monthly?'checked':''}>הודעה ב-1 לחודש שהדוח החודשי מוכן</label>
  <label class="f" style="max-width:200px">שעת ההתראה<select data-ch="premh">${Array.from({length:18},(_,i)=>i+5).map(h=>`<option value="${h}" ${h===db.set.rem.hour?'selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('')}</select></label></div>
  <p class="mut" style="margin-top:10px;font-size:13.5px">באייפון ההתראות עובדות רק מהאייקון במסך הבית: בספארי לוחצים על "שיתוף", בוחרים "הוספה למסך הבית", ומפעילים מתוך האייקון.</p></section>
- <section class="panel"><h2>תזכורות במייל</h2><p class="mut">המייל נשלח מתיבת ה-Gmail שלך אל עצמך. Google יבקש ממך אישור לשליחה בלבד: האתר לא יכול לקרוא את המיילים שלך. בשבת ובחג לא נשלחים מיילים.</p><p class="pushst" id="mailst">בודק…</p><div class="btns" id="mailb"></div>
+ <section class="panel"><h2>תזכורות במייל</h2><p class="mut" id="mailintro">המייל נשלח מתיבת ה-Gmail שלך אל עצמך. Google יבקש ממך אישור לשליחה בלבד: האתר לא יכול לקרוא את המיילים שלך. בשבת ובחג לא נשלחים מיילים.</p><p class="pushst" id="mailst">בודק…</p><div class="btns" id="mailb"></div>
  <div style="margin-top:12px;display:grid;gap:8px"><label class="c"><input type="checkbox" data-ch="pmail" data-id="daily" ${db.set.mail.daily?'checked':''}>מייל בוקר: מה דחוף היום, איחורים, משימות ותשלומים (רק כשיש מה לספר)</label><label class="c"><input type="checkbox" data-ch="pmail" data-id="weekly" ${db.set.mail.weekly?'checked':''}>סיכום שבועי ביום ראשון: מה נכנס, מה מחכה, ודד־ליינים לשבוע</label><label class="c"><input type="checkbox" data-ch="pmail" data-id="monthly" ${db.set.mail.monthly?'checked':''}>דוח חודשי ב-1 לחודש</label>
  <label class="f" style="max-width:200px">שעת המייל<select data-ch="pmailh">${Array.from({length:18},(_,i)=>i+5).map(h=>`<option value="${h}" ${h===db.set.mail.hour?'selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('')}</select></label></div></section>
  <section class="panel"><h2>גיליון גוגל שמתעדכן לבד</h2><p class="mut">אפשרות לבחירה: הנתונים שלך מופיעים גם בגוגל שיטס, ומתעדכנים לבד בערך פעם בשעה. טוב לצפייה, לסינון ולשיתוף עם רואה החשבון. את העריכה עושים כאן באתר.</p><div id="sheetbox" style="margin-top:10px"><p class="mut">בודק…</p></div></section>
@@ -1126,12 +1126,16 @@ webStart();
 
 /* ---------- email reminders (each user's own Gmail, to himself) ---------- */
 let mailOn=false,mpLast='';
-async function mailStatus(){const st=$('#mailst'),bt=$('#mailb');if(!st)return;let r;try{r=await API('mail')}catch(e){st.textContent=e.message;return}mailOn=r.on;
- if(!r.ready){st.textContent='שליחת מיילים עוד לא הופעלה באתר.';bt.innerHTML='';return}
+async function mailStatus(){const st=$('#mailst'),bt=$('#mailb');if(!st)return;let r;try{r=await API('mail')}catch(e){st.textContent=e.message;return}mailOn=r.on||(r.relay&&r.site);
+ const intro=$('#mailintro');
+ if(r.relay&&!r.on){if(intro)intro.textContent='התזכורות נשלחות מכתובת המייל של האתר אל הכתובת שאיתה נכנסת. בלי הרשאות ובלי חיבור. בשבת ובחג לא נשלחים מיילים.';
+  st.innerHTML=r.site?'<b>פועל.</b> המיילים שסימנת יגיעו אל '+esc(ME&&ME.email||'הכתובת שלך')+'.':'כבוי.';
+  bt.innerHTML=r.site?B('mailtest','שליחת מייל ניסיון','s')+B('mailsiteoff','כיבוי','s'):B('mailsiteon','הפעלת תזכורות במייל','p');if(mailOn)syncMail(true);return}
+ if(!r.ready&&!r.on){st.textContent='שליחת מיילים עוד לא הופעלה באתר.';bt.innerHTML='';return}
  st.innerHTML=r.on?'<b>מחובר.</b> המיילים שסימנת יישלחו מהתיבה שלך אל עצמך.':'לא מחובר.';
  bt.innerHTML=r.on?B('mailtest','שליחת מייל ניסיון','s')+B('mailoff','ניתוק','s'):B('mailon','חיבור המייל שלי','p');if(r.on)syncMail(true)}
 async function syncMail(force){if(!force&&!mailOn)return;const j=JSON.stringify(mailPlan());if(j===mpLast)return;try{await POST('mail/plan',{plan:JSON.parse(j)});mpLast=j}catch(e){}}
-Object.assign(A,{mailon:async()=>{try{const r=await POST('mail/start');location.href=r.url}catch(e){toast(e.message)}},
+Object.assign(A,{mailsiteon:async()=>{try{await POST('mail/site',{on:true});mailOn=true;mpLast='';await syncMail(true);toast('התזכורות במייל הופעלו');mailStatus()}catch(e){toast(e.message)}},mailsiteoff:async()=>{try{await POST('mail/site',{on:false});toast('התזכורות במייל כובו');mailStatus()}catch(e){toast(e.message)}},mailon:async()=>{try{const r=await POST('mail/start');location.href=r.url}catch(e){toast(e.message)}},
  mailtest:async()=>{try{await syncMail(true);await POST('mail/test');toast('נשלח מייל ניסיון. הוא יופיע בתיבה שלך בעוד רגע.')}catch(e){toast(e.message)}},
  mailoff:async()=>{if(!(await ask('לנתק את המיילים?','<p>לא יישלחו יותר תזכורות במייל, וההרשאה ש-Google נתן לאתר תבוטל.</p>','ניתוק')))return;try{await POST('mail/off');mpLast='';toast('המיילים נותקו');mailStatus()}catch(e){toast(e.message)}}});
 Object.assign(C,{pmail:(k,e)=>{commit('ההגדרה נשמרה',()=>db.set.mail[k]=e.checked);syncMail()},pmailh:(_,e)=>{commit('שעת המייל נשמרה',()=>db.set.mail.hour=+e.value);syncMail()}});
