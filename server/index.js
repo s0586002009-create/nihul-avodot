@@ -239,6 +239,19 @@ async function api(req, env, url) {
     await mailSend(env, E, first ? { ...pl.d[first], t: "דוגמה: " + pl.d[first].t } : { t: "ניהול עבודות: המיילים עובדים", s: [{ h: "", L: ["כך יגיעו התזכורות שבחרת, מהתיבה שלך אל עצמך."] }] }, true);
     return json({ ok: true });
   }
+  if (p === "mail/client" && m === "POST") {
+    const b = await body(req, 20000), to = String(b.to || "").trim().toLowerCase(), subj = String(b.subject || "").trim().slice(0, 150), text = String(b.text || "").slice(0, 8000);
+    if (!/^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$/.test(to)) fail(400, "כתובת המייל של הלקוח לא תקינה.");
+    if (!subj || !text.trim()) fail(400, "צריך נושא ותוכן להודעה.");
+    if (!(await sget(env, "gm:" + E))) fail(400, "כדי לשלוח ללקוחות צריך קודם לחבר את ה-Gmail שלך בהגדרות.");
+    const day = new Date().toISOString().slice(0, 10), rk = "mc:" + E + ":" + day, n = +(await sget(env, rk) || 0);
+    if (n >= 40) fail(429, "נשלחו היום 40 מיילים ללקוחות. אפשר להמשיך מחר.");
+    const from = (b.from === "biz" && String(b.biz || "").trim() ? String(b.biz).trim() : b.from === "me" && u.name ? u.name : "ניהול עבודות").replace(/[\r\n<>"]/g, "").slice(0, 60);
+    const msg = { to, from, t: subj };
+    if (b.style === "plain") msg.plain = text; else msg.html = cliHtml(from, subj, text);
+    await mailSend(env, E, msg, true); await sput(env, rk, String(n + 1), 2 * 86400);
+    return json({ ok: true });
+  }
   if (p === "mail/off" && m === "POST") {
     const enc = await sget(env, "gm:" + E);
     if (enc) { try { const rt = await unseal(env, enc); await fetch("https://oauth2.googleapis.com/revoke", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token: rt }) }) } catch {} }
@@ -461,6 +474,10 @@ async function gmailCallback(req, env, url) {
   return mailPage("מעכשיו התזכורות שבחרת יגיעו לתיבה שלך, ממך אל עצמך. אפשר לכבות בכל רגע בהגדרות.", true);
 }
 const hEsc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function cliHtml(from, subj, text) {
+  const ps = String(text).split(/\n{2,}/).map(x => `<p style="margin:0 0 12px;font-size:15px;line-height:1.6">${hEsc(x).replace(/\n/g, "<br>")}</p>`).join("");
+  return `<!doctype html><html lang="he" dir="rtl"><body style="margin:0;background:#f3f4f1"><div dir="rtl" style="font-family:Arial,sans-serif;color:#1d1d1b;max-width:560px;margin:0 auto;padding:0 0 24px;text-align:right"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse"><tr><td height="6" style="background:#1d1d1b;font-size:0;line-height:0">&nbsp;</td><td height="6" style="background:#f5d800;font-size:0;line-height:0">&nbsp;</td><td height="6" style="background:#d4006f;font-size:0;line-height:0">&nbsp;</td><td height="6" style="background:#0093d3;font-size:0;line-height:0">&nbsp;</td></tr></table><div style="background:#fff;border:1px solid #d8d8d2;border-top:0;padding:20px 22px"><div style="font-size:13px;color:#666">${hEsc(from)}</div><h1 style="font-size:19px;margin:4px 0 14px">${hEsc(subj)}</h1>${ps}</div></div></body></html>`;
+}
 function mailHtml(m, origin, site) {
   const sec = (m.s || []).map(x => `${x.h ? `<h2 style="font-size:16px;margin:22px 0 8px;padding-top:10px;border-top:2px solid #1d1d1b">${hEsc(x.h)}</h2>` : ""}${x.L.map(l => `<p style="margin:0 0 8px;font-size:15px;line-height:1.5">${hEsc(l)}</p>`).join("")}`).join("");
   return `<!doctype html><html lang="he" dir="rtl"><body style="margin:0;background:#f3f4f1"><div dir="rtl" style="font-family:Arial,sans-serif;color:#1d1d1b;max-width:560px;margin:0 auto;padding:0 0 24px;text-align:right"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse"><tr><td height="6" style="background:#1d1d1b;font-size:0;line-height:0">&nbsp;</td><td height="6" style="background:#f5d800;font-size:0;line-height:0">&nbsp;</td><td height="6" style="background:#d4006f;font-size:0;line-height:0">&nbsp;</td><td height="6" style="background:#0093d3;font-size:0;line-height:0">&nbsp;</td></tr></table><div style="background:#fff;border:1px solid #d8d8d2;border-top:0;padding:20px 22px"><div style="font-size:13px;color:#666">ניהול עבודות</div><h1 style="font-size:20px;margin:4px 0 6px">${hEsc(m.t)}</h1>${sec}<p style="margin:22px 0 0"><a href="${origin}/" style="display:inline-block;background:#1d1d1b;color:#fff;text-decoration:none;padding:10px 18px;font-size:15px">כניסה למערכת</a></p></div><p style="font-size:12px;color:#777;padding:10px 22px">${m.foot ? hEsc(m.foot) : (site ? "המייל נשלח מאתר ניהול עבודות, כי ביקשת תזכורות במייל." : "המייל נשלח מהתיבה שלך אל עצמך, כי ביקשת תזכורות במייל.") + " לכיבוי: באתר, הגדרות וגיבוי, תזכורות במייל."}</p></div></body></html>`;
@@ -476,15 +493,16 @@ async function relaySend(env, email, m, strict) {
   return true;
 }
 async function mailSend(env, email, m, strict) {
-  if (env.MAIL_RELAY_URL && env.MAIL_RELAY_KEY && !m.r && !m.att && await sget(env, "ms:" + email)) return relaySend(env, email, m, strict);
+  if (!m.to && env.MAIL_RELAY_URL && env.MAIL_RELAY_KEY && !m.r && !m.att && await sget(env, "ms:" + email)) return relaySend(env, email, m, strict);
   const enc = await sget(env, "gm:" + email);
-  if (!enc) { if (env.MAIL_RELAY_URL && env.MAIL_RELAY_KEY && await sget(env, "ms:" + email)) return relaySend(env, email, m, strict); if (strict) fail(400, "המיילים לא מחוברים. צריך להפעיל קודם."); return false }
+  if (!enc) { if (!m.to && env.MAIL_RELAY_URL && env.MAIL_RELAY_KEY && await sget(env, "ms:" + email)) return relaySend(env, email, m, strict); if (strict) fail(400, "המיילים לא מחוברים. צריך להפעיל קודם."); return false }
   const tr = await fetch((env.GOOGLE_TOKEN_URL || "https://oauth2.googleapis.com/token"), { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, refresh_token: await unseal(env, enc), grant_type: "refresh_token" }) });
   const tk = await tr.json().catch(() => ({}));
   if (!tr.ok || !tk.access_token) { if (tk.error === "invalid_grant") { await sdel(env, "gm:" + email); await sdel(env, "mp:" + email) } if (strict) fail(400, "Google לא אישר את השליחה. כנראה ההרשאה בוטלה, וצריך לחבר מחדש."); return false }
-  const wrap = x => x.replace(/.{76}/g, "$&\r\n"), hdr = [`From: =?UTF-8?B?${b64s("ניהול עבודות")}?= <${email}>`, `To: <${email}>`, ...(m.r && /^[^@\s<>]+@[^@\s<>]+$/.test(m.r) ? [`Reply-To: <${m.r}>`] : []), `Subject: =?UTF-8?B?${b64s(m.t)}?=`, "MIME-Version: 1.0"], html = wrap(b64s(mailHtml(m, "https://nihul-avodot.chemed.workers.dev")));
+  const wrap = x => x.replace(/.{76}/g, "$&\r\n"), hdr = [`From: =?UTF-8?B?${b64s(m.from || "ניהול עבודות")}?= <${email}>`, `To: <${m.to || email}>`, ...(m.r && /^[^@\s<>]+@[^@\s<>]+$/.test(m.r) ? [`Reply-To: <${m.r}>`] : []), `Subject: =?UTF-8?B?${b64s(m.t)}?=`, "MIME-Version: 1.0"], html = wrap(b64s(m.html || mailHtml(m, "https://nihul-avodot.chemed.workers.dev")));
   let raw;
   if (m.att && m.att.length) { const bd = "nb" + rnd(16); raw = [...hdr, `Content-Type: multipart/mixed; boundary="${bd}"`, "", `--${bd}`, "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", html, ...m.att.flatMap(a => [`--${bd}`, `Content-Type: ${a.mime}; name="${a.n}"`, `Content-Disposition: attachment; filename="${a.n}"`, "Content-Transfer-Encoding: base64", "", wrap(a.b64)]), `--${bd}--`, ""].join("\r\n") }
+  else if (m.plain != null) raw = [...hdr, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", wrap(b64s(m.plain))].join("\r\n");
   else raw = [...hdr, "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", html].join("\r\n");
   const r = await fetch((env.GMAIL_SEND_URL || "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"), { method: "POST", headers: { authorization: "Bearer " + tk.access_token, "content-type": "application/json" }, body: JSON.stringify({ raw: b64u(te.encode(raw)) }) });
   if (!r.ok) { console.error("gmail", r.status, await r.text()); if (strict) fail(502, "השליחה דרך Gmail לא הצליחה. נסו שוב מאוחר יותר."); return false }
