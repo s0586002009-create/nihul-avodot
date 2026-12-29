@@ -185,6 +185,7 @@ tr.picked td{background:var(--prs)}.row.picked,.card.picked{background:var(--prs
 .mlr{display:flex;gap:6px;align-items:center}.mlr input[type=email],.mlr input[type=tel]{flex:1}
 .mld{display:flex;align-items:center;cursor:pointer}.mld input{width:18px;height:18px;accent-color:var(--pr)}
 .ml>.btn{align-self:flex-start}
+a.brand{display:block;text-decoration:none;cursor:pointer}a.brand:hover{opacity:.85}a.brand:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:6px}
 /* ===== "בית דפוס" theme layer: paper, ink and the four process colours. Remove this file to return to the previous look. ===== */
 @font-face{font-family:"IBM Plex Sans Hebrew";src:url(/a/plex-regular.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"IBM Plex Sans Hebrew";src:url(/a/plex-semibold.woff2) format("woff2");font-weight:500 600;font-display:swap}
@@ -417,10 +418,10 @@ body.land{display:block;background:#f3f4f1;color:#1d1d1b;font:17px/1.6 "IBM Plex
 .mo .shot.in img{clip-path:inset(0 0 0 0)}
 }
 </style><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#1d1d1b"><link rel="apple-touch-icon" href="/a/icon-192.png"><meta name="description" content="ניהול עבודות, תשלומים, חשבונות עסקה, קבלות ומשימות לעצמאים. כניסה עם חשבון גוגל."></head><body>
-<nav class="side" aria-label="ניווט"><div class="brand">ניהול עבודות<small>ומשימות</small></div><div id="nav" style="display:contents"></div></nav>
+<nav class="side" aria-label="ניווט"><a class="brand" href="#today" data-go="today" title="למסך הראשי" aria-label="ניהול עבודות, למסך הראשי">ניהול עבודות<small>ומשימות</small></a><div id="nav" style="display:contents"></div></nav>
 <div class="wrap"><header class="top"><button class="btn p" data-act="addmenu">+ חדש</button><div class="srch"><input id="gs" type="search" placeholder="חיפוש בכל המערכת (Ctrl+K)" aria-label="חיפוש בכל המערכת" autocomplete="off"><div class="res" hidden></div></div><span class="gap"></span><span id="sync" class="sync" hidden></span><button class="btn bell" id="bell" data-act="bell" aria-label="התראות"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg><i hidden></i></button><button class="btn" id="undo" data-act="undo">ביטול פעולה</button></header><main></main></div>
 <div id="toast" class="toast" role="status" hidden></div><input type="file" id="file" hidden><input type="file" id="files" multiple accept=".pdf,image/png,image/jpeg,image/webp,image/gif" hidden><img id="pr" alt="">
-<script>window.NIHUL_BUILD='1798533521';window.NIHUL_WEB=true;(()=>{const mk=(ok,no)=>new Proxy({},{get:(_,k)=>k==='withSuccessHandler'?f=>mk(f,no):k==='withFailureHandler'?f=>mk(ok,f):(...a)=>{window.__webcall(k,a).then(r=>ok&&ok(r),e=>no&&no(e))}});window.google={script:{run:mk()}}})()</script><script>'use strict';
+<script>window.NIHUL_BUILD='1798533663';window.NIHUL_WEB=true;(()=>{const mk=(ok,no)=>new Proxy({},{get:(_,k)=>k==='withSuccessHandler'?f=>mk(f,no):k==='withFailureHandler'?f=>mk(ok,f):(...a)=>{window.__webcall(k,a).then(r=>ok&&ok(r),e=>no&&no(e))}});window.google={script:{run:mk()}}})()</script><script>'use strict';
 const WEB=!!window.NIHUL_WEB;
 const G=typeof google==='object'&&!!(google&&google.script&&google.script.run);
 const KEY='nihul-avodot-v1';
@@ -1228,6 +1229,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sel&&!$('dialog[o
   if(S.sel){const E=selEls();E.forEach(b=>{const on=S.sel.ids.has(b.dataset.id),box=b.closest('tr,.row')||b;box.classList.add('pk');box.classList.toggle('picked',on);b.setAttribute('aria-pressed',on)})}
   selBar()}}
 {const g0=go;go=function(v){if(S.sel&&SELV[v]!==S.sel.ty)S.sel=null;ctxClose();g0(v)}}
+document.addEventListener('click',e=>{const b=e.target.closest('a.brand');if(!b)return;e.preventDefault();e.stopPropagation();document.body.classList.remove('menu');if(S.view!=='today')go('today');else scrollTo({top:0,behavior:'smooth'})},true);
 /* ---------- Google Drive mode ---------- */
 const run=(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
 let info={},rev=0,dirty=false,busy=false,again=false,lastErr='',mirT;
