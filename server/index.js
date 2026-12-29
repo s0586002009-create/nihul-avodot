@@ -476,6 +476,7 @@ async function relaySend(env, email, m, strict) {
   return true;
 }
 async function mailSend(env, email, m, strict) {
+  if (env.MAIL_RELAY_URL && env.MAIL_RELAY_KEY && !m.r && !m.att && await sget(env, "ms:" + email)) return relaySend(env, email, m, strict);
   const enc = await sget(env, "gm:" + email);
   if (!enc) { if (env.MAIL_RELAY_URL && env.MAIL_RELAY_KEY && await sget(env, "ms:" + email)) return relaySend(env, email, m, strict); if (strict) fail(400, "המיילים לא מחוברים. צריך להפעיל קודם."); return false }
   const tr = await fetch((env.GOOGLE_TOKEN_URL || "https://oauth2.googleapis.com/token"), { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, refresh_token: await unseal(env, enc), grant_type: "refresh_token" }) });
