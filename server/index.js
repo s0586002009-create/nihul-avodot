@@ -55,7 +55,7 @@ async function session(req, env) {
   if (!(o.x > Date.now())) return null;
   const u = await env.DB.prepare("SELECT * FROM users WHERE email=?").bind(o.e).first();
   if (!u) return null;
-  if (u.seen < Date.now() - 12e4) await env.DB.prepare("UPDATE users SET seen=? WHERE email=?").bind(Date.now(), u.email).run();
+  if (u.seen < Date.now() - 6e4) { await env.DB.prepare("UPDATE users SET seen=? WHERE email=?").bind(Date.now(), u.email).run(); try { await actMark(env, u.email, 0) } catch {} }
   return u;
 }
 async function setSession(env, email) {
@@ -87,6 +87,7 @@ async function api(req, env, url) {
       const own = g.email === owner(env), open = await setting(env, "open") === "1";
       await env.DB.prepare("INSERT INTO users (email,name,status,role,created,seen) VALUES (?,?,?,?,?,?)").bind(g.email, g.name, own || open ? "active" : "pending", own ? "admin" : "user", Date.now(), Date.now()).run(); await sput(env, "nw:" + g.email, "1");
     } else if (u.name !== g.name) await env.DB.prepare("UPDATE users SET name=? WHERE email=?").bind(g.name, g.email).run();
+    try { await actMark(env, g.email, 0) } catch {}
     const h = new Headers({ "content-type": "application/json", "cache-control": "no-store" });
     h.append("set-cookie", await setSession(env, g.email)); h.append("set-cookie", "gn=; Path=/api; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
     return new Response('{"ok":true}', { headers: h });
@@ -144,7 +145,7 @@ async function api(req, env, url) {
     const day = new Date().toISOString().slice(0, 10), rk = "rl:" + E + ":" + day;
     const used = +(await sget(env, rk) || 0);
     if (used >= (await quota(env, E)).reads) fail(429, "הגעת למכסת הקריאות להיום. אפשר להמשיך מחר, למלא ידנית, או לבקש מהמנהל מכסה גדולה יותר.");
-    await sput(env, rk, String(used + 1), 2 * 86400);
+    await sput(env, rk, String(used + 1), 2 * 86400); try { await actMark(env, E, 1) } catch {}
     return json(await readDoc(env, buf, type, String(req.headers.get("x-biz") ? decodeURIComponent(req.headers.get("x-biz")) : "").slice(0, 80)));
   }
   if (p === "push/key" && m === "GET") return json({ key: (await vapidKeys(env)).pub });
@@ -263,13 +264,19 @@ async function api(req, env, url) {
     if (q === "users" && m === "GET") {
       const r = await env.DB.prepare("SELECT u.email,u.name,u.status,u.role,u.created,u.seen,(SELECT COUNT(*) FROM files f WHERE f.email=u.email) files,(SELECT COALESCE(SUM(size),0) FROM files f WHERE f.email=u.email) bytes FROM users u ORDER BY u.status='pending' DESC, u.created DESC").all();
       const tot = (await env.DB.prepare("SELECT COALESCE(SUM(size),0) t FROM files").first()).t;
-      const qs = {}, day = new Date().toISOString().slice(0, 10), used = {};
-      for (const x of (await (await sdb(env)).prepare("SELECT k,v FROM kv2 WHERE k LIKE 'q:%' OR k LIKE 'rl:%'").all()).results) {
+      const qs = {}, day = new Date().toISOString().slice(0, 10), used = {}, act = {};
+      for (const x of (await (await sdb(env)).prepare("SELECT k,v FROM kv2 WHERE k LIKE 'q:%' OR k LIKE 'rl:%' OR k LIKE 'ac:%'").all()).results) {
         if (x.k.startsWith("q:")) { try { qs[x.k.slice(2)] = JSON.parse(x.v) } catch {} }
+        else if (x.k.startsWith("ac:")) { try { const a = JSON.parse(x.v), l = a.s && a.s[a.s.length - 1], wk = Date.now() - 7 * DAY; act[x.k.slice(3)] = { inAt: l ? l[0] : 0, outAt: l ? l[1] : 0, week: (a.s || []).reduce((t, y) => t + (y[1] > wk ? y[1] - Math.max(y[0], wk) : 0), 0), d: a.d || {} } } catch {} }
         else if (x.k.endsWith(":" + day)) used[x.k.slice(3, -11)] = +x.v;
       }
-      for (const x of r.results) { x.q = qs[x.email] || {}; x.readsToday = used[x.email] || 0 }
+      for (const x of r.results) { x.q = qs[x.email] || {}; x.readsToday = used[x.email] || 0; x.act = act[x.email] || null; if (x.act) { const qq = x.q.r, lim = qq === -1 ? Infinity : qq > 0 ? qq : x.email === owner(env) ? Infinity : READS_PER_DAY, cut = ilDay(Date.now() - 30 * DAY); x.act.full = Object.entries(x.act.d).filter(([d, n]) => d >= cut && n >= lim).length; delete x.act.d } }
       return json({ now: Date.now(), users: r.results, owner: owner(env), open: await setting(env, "open") === "1", total: tot, max: MAXTOTAL, def: { reads: READS_PER_DAY, mb: STORE_PER_USER / 1048576 } });
+    }
+    if (q === "activity" && m === "GET") {
+      const em = String(url.searchParams.get("email") || "").toLowerCase(), a = await sget(env, "ac:" + em, true) || { s: [], d: {} };
+      const qu = await quota(env, em);
+      return json({ now: Date.now(), sessions: (a.s || []).slice(-300).reverse(), days: a.d || {}, reads: qu.reads === Infinity ? -1 : qu.reads });
     }
     if (q === "user" && m === "POST") {
       const b = await body(req), em = String(b.email || "").toLowerCase();
@@ -287,7 +294,7 @@ async function api(req, env, url) {
       if (b.remove) {
         const fs = await env.DB.prepare("SELECT id FROM files WHERE email=?").bind(em).all();
         for (const f of fs.results) await env.FILES.delete(f.id);
-        await sdel(env, "q:" + em); await sdel(env, "gm:" + em); await sdel(env, "mp:" + em); await sdel(env, "ms:" + em); await sdel(env, "nw:" + em);
+        await sdel(env, "q:" + em); await sdel(env, "gm:" + em); await sdel(env, "mp:" + em); await sdel(env, "ms:" + em); await sdel(env, "nw:" + em); await sdel(env, "ac:" + em);
         await env.DB.batch([env.DB.prepare("DELETE FROM files WHERE email=?").bind(em), env.DB.prepare("DELETE FROM data WHERE email=?").bind(em), env.DB.prepare("DELETE FROM users WHERE email=?").bind(em)]);
       }
       return json({ ok: true });
@@ -304,6 +311,19 @@ async function quota(env, email) {
   const q = await sget(env, "q:" + email, true) || {}, own = email === owner(env);
   const pick = (v, d) => v === -1 ? Infinity : v > 0 ? v : own ? Infinity : d;
   return { reads: pick(q.r, READS_PER_DAY), bytes: q.mb > 0 ? q.mb * 1048576 : pick(q.mb, STORE_PER_USER), raw: q };
+}
+/* activity: when each user was on the site, kept 90 days, shown only to the admin (see /privacy) */
+const ACT_GAP = 10 * 60e3, ACT_KEEP = 90 * DAY;
+const ilDay = t => new Date(t + 2 * 3600e3).toISOString().slice(0, 10);
+async function actMark(env, email, reads) {
+  const now = Date.now(), k = "ac:" + email, a = await sget(env, k, true) || { s: [], d: {} };
+  a.s = a.s || []; a.d = a.d || {};
+  const last = a.s[a.s.length - 1];
+  if (last && now - last[1] <= ACT_GAP) last[1] = now; else a.s.push([now, now]);
+  if (reads) { const d = ilDay(now); a.d[d] = (a.d[d] || 0) + reads }
+  a.s = a.s.filter(x => x[1] > now - ACT_KEEP).slice(-800);
+  const cut = ilDay(now - ACT_KEEP); for (const d of Object.keys(a.d)) if (d < cut) delete a.d[d];
+  await sput(env, k, a);
 }
 const OCR_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct", OCR_BACKUP = "@cf/mistralai/mistral-small-3.1-24b-instruct";
 const TXT_MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-4-scout-17b-16e-instruct"];
@@ -563,7 +583,7 @@ export default {
       if (url.pathname === "/manifest.webmanifest") return new Response(MANIFEST, { headers: { "content-type": "application/manifest+json; charset=utf-8", "cache-control": "public, max-age=3600" } });
       if (url.pathname === "/sw.js") return new Response(SW, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } });
       if (/^\/a\/[a-z0-9-]+\.(png|webp|svg|jpg|woff2)$/.test(url.pathname)) return await pub(url.pathname.slice(3));
-      if (url.pathname === "/privacy") return new Response('<!doctype html><html lang=he dir=rtl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>מדיניות פרטיות – ניהול עבודות</title><body style="font-family:Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.7;color:#222"><h1>מדיניות פרטיות – ניהול עבודות</h1><p>האתר משמש לניהול עבודות, משימות וקבלות אישיות.</p><h2>מה נשמר</h2><p>בכניסה עם Google נשמרים רק כתובת המייל והשם שלך, כדי לזהות אותך. הנתונים שאתה מזין (עבודות, משימות, הגדרות וקבצים שאתה מעלה) נשמרים בשרת האתר, בחשבון נפרד שרק אתה יכול לראות.</p><h2>מה לא עושים</h2><p>האתר אינו ניגש לדרייב או ליומן שלך ואינו קורא את המיילים שלך. הוא אינו מוכר מידע ואינו מעביר אותו לאף גורם. אין פרסומות ואין מעקב.</p><h2>תזכורות במייל (רק אם בחרת)</h2><p>אם הפעלת בהגדרות תזכורות במייל, הן נשלחות מכתובת ה-Gmail של האתר אל כתובת המייל שאיתה נכנסת. לשם כך האתר משתמש רק בכתובת שלך ובתוכן התזכורת, ואפשר לכבות בכל רגע בהגדרות.</p><p>אפשרות נוספת: אם בחרת לשלוח את התזכורות מהתיבה שלך, אתה נותן לאתר הרשאת Google אחת בלבד: שליחת מיילים (gmail.send). האתר משתמש בה רק כדי לשלוח מהתיבה שלך אל הכתובת שלך את התזכורות שבחרת. אין לו הרשאה לקרוא, למחוק או לשנות מיילים, והוא אינו שולח לאף כתובת אחרת. ההרשאה נשמרת מוצפנת, ואפשר לבטל אותה בכל רגע בהגדרות האתר (כפתור ניתוק) או בחשבון Google שלך. השימוש במידע שמתקבל מממשקי Google עומד במדיניות Google API Services User Data Policy, כולל דרישות השימוש המוגבל (Limited Use).</p><h2>מחיקה</h2><p>אפשר למחוק כל נתון מתוך המערכת, ולבקש ממנהל האתר למחוק את החשבון כולו.</p></body></html>', { headers: { ...SEC, "content-type": "text/html; charset=utf-8" } });
+      if (url.pathname === "/privacy") return new Response('<!doctype html><html lang=he dir=rtl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>מדיניות פרטיות – ניהול עבודות</title><body style="font-family:Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.7;color:#222"><h1>מדיניות פרטיות – ניהול עבודות</h1><p>האתר משמש לניהול עבודות, משימות וקבלות אישיות.</p><h2>מה נשמר</h2><p>בכניסה עם Google נשמרים רק כתובת המייל והשם שלך, כדי לזהות אותך. הנתונים שאתה מזין (עבודות, משימות, הגדרות וקבצים שאתה מעלה) נשמרים בשרת האתר, בחשבון נפרד שרק אתה יכול לראות.</p><p>כדי לקבוע מכסות שימוש נשמרים גם מועדי הכניסה והיציאה מהאתר ומספר המסמכים שנקראו בכל יום, בלי פירוט של מה נעשה באתר. רק מנהל האתר רואה אותם, והם נמחקים לבד אחרי 90 יום.</p><h2>מה לא עושים</h2><p>האתר אינו ניגש לדרייב או ליומן שלך ואינו קורא את המיילים שלך. הוא אינו מוכר מידע ואינו מעביר אותו לאף גורם. אין פרסומות ואין מעקב פרסומי.</p><h2>תזכורות במייל (רק אם בחרת)</h2><p>אם הפעלת בהגדרות תזכורות במייל, הן נשלחות מכתובת ה-Gmail של האתר אל כתובת המייל שאיתה נכנסת. לשם כך האתר משתמש רק בכתובת שלך ובתוכן התזכורת, ואפשר לכבות בכל רגע בהגדרות.</p><p>אפשרות נוספת: אם בחרת לשלוח את התזכורות מהתיבה שלך, אתה נותן לאתר הרשאת Google אחת בלבד: שליחת מיילים (gmail.send). האתר משתמש בה רק כדי לשלוח מהתיבה שלך אל הכתובת שלך את התזכורות שבחרת. אין לו הרשאה לקרוא, למחוק או לשנות מיילים, והוא אינו שולח לאף כתובת אחרת. ההרשאה נשמרת מוצפנת, ואפשר לבטל אותה בכל רגע בהגדרות האתר (כפתור ניתוק) או בחשבון Google שלך. השימוש במידע שמתקבל מממשקי Google עומד במדיניות Google API Services User Data Policy, כולל דרישות השימוש המוגבל (Limited Use).</p><h2>מחיקה</h2><p>אפשר למחוק כל נתון מתוך המערכת, ולבקש ממנהל האתר למחוק את החשבון כולו.</p></body></html>', { headers: { ...SEC, "content-type": "text/html; charset=utf-8" } });
       if (url.pathname === "/favicon.ico") return new Response(null, { status: 204 });
       return new Response("לא נמצא", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
     } catch (e) {

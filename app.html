@@ -157,6 +157,28 @@ input.ai,select.ai,textarea.ai{background:#fff6d6;border-color:#d9a634}
 .fbimgs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.fbimgs img{width:96px;height:72px;object-fit:cover;border:1px solid var(--ln);display:block}.fbth{position:relative}.fbth button{position:absolute;top:2px;inset-inline-end:2px;padding:0 6px;min-height:0;line-height:1.4}
 
 .online{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:#0a7a3d}.online::before{content:'';width:8px;height:8px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 3px #16a34a33}
+.ctx{position:fixed;z-index:60;min-width:210px;max-width:min(300px,92vw);max-height:80vh;overflow:auto;background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:10px;box-shadow:0 10px 34px #0004;padding:5px}
+.ctx button{display:flex;align-items:center;gap:8px;width:100%;text-align:start;background:none;border:0;border-radius:7px;padding:9px 12px;font:inherit;color:inherit;cursor:pointer}
+.ctx button:hover,.ctx button:focus-visible{background:var(--prs);outline:none}
+.ctx button.cd{color:var(--rd)}.ctx .on{color:var(--pr);font-weight:700}.ctx .ar{margin-inline-start:auto;color:var(--mut)}.ctx .cb{color:var(--mut)}
+.ctx hr{border:0;border-top:1px solid var(--ln);margin:4px 6px}
+#selbar{position:fixed;inset:auto 0 0 0;z-index:32;display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--sf);border-top:2px solid var(--pr);padding:10px 16px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px #0002}
+#selbar select{width:auto}
+body.selm main{padding-bottom:90px}
+.selon{margin-inline-start:10px}
+.pk{cursor:pointer;-webkit-user-select:none;user-select:none}
+tr.pk td:first-child,.row.pk{position:relative}
+.row.pk{padding-inline-start:38px}
+.row.pk::before,tr.pk td:first-child::before,.card.pk::before{content:"";line-height:18px;position:absolute;inset-inline-start:8px;top:50%;width:18px;height:18px;margin-top:-9px;border:2px solid var(--mut);border-radius:5px;background:var(--sf)}
+tr.pk td:first-child{padding-inline-start:36px}
+.card.pk{position:relative;padding-inline-start:36px}
+.picked::before{content:"✓"!important;background:var(--pr)!important;border-color:var(--pr)!important;color:var(--sf);font-size:13px;font-weight:700;line-height:18px;text-align:center}
+body.selm .toast{bottom:84px}
+@media(max-width:760px){body.selm .toast{bottom:calc(200px + env(safe-area-inset-bottom))}}
+.excats summary{cursor:pointer;list-style:none}.excats summary::-webkit-details-marker{display:none}.excats summary h2::after{content:" ‹";color:var(--mut)}.excats[open] summary h2{margin-bottom:10px}
+tr.picked td{background:var(--prs)}.row.picked,.card.picked{background:var(--prs)}
+.card,.row,.ev,.org{-webkit-touch-callout:none}
+@media (max-width:760px){#selbar{bottom:calc(58px + env(safe-area-inset-bottom));padding-bottom:10px}}
 /* ===== "בית דפוס" theme layer: paper, ink and the four process colours. Remove this file to return to the previous look. ===== */
 @font-face{font-family:"IBM Plex Sans Hebrew";src:url(/a/plex-regular.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"IBM Plex Sans Hebrew";src:url(/a/plex-semibold.woff2) format("woff2");font-weight:500 600;font-display:swap}
@@ -392,7 +414,7 @@ body.land{display:block;background:#f3f4f1;color:#1d1d1b;font:17px/1.6 "IBM Plex
 <nav class="side" aria-label="ניווט"><div class="brand">ניהול עבודות<small>ומשימות</small></div><div id="nav" style="display:contents"></div></nav>
 <div class="wrap"><header class="top"><button class="btn p" data-act="addmenu">+ חדש</button><div class="srch"><input id="gs" type="search" placeholder="חיפוש בכל המערכת (Ctrl+K)" aria-label="חיפוש בכל המערכת" autocomplete="off"><div class="res" hidden></div></div><span class="gap"></span><span id="sync" class="sync" hidden></span><button class="btn bell" id="bell" data-act="bell" aria-label="התראות"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg><i hidden></i></button><button class="btn" id="undo" data-act="undo">ביטול פעולה</button></header><main></main></div>
 <div id="toast" class="toast" role="status" hidden></div><input type="file" id="file" hidden><input type="file" id="files" multiple accept=".pdf,image/png,image/jpeg,image/webp,image/gif" hidden><img id="pr" alt="">
-<script>window.NIHUL_BUILD='1798529175';window.NIHUL_WEB=true;(()=>{const mk=(ok,no)=>new Proxy({},{get:(_,k)=>k==='withSuccessHandler'?f=>mk(f,no):k==='withFailureHandler'?f=>mk(ok,f):(...a)=>{window.__webcall(k,a).then(r=>ok&&ok(r),e=>no&&no(e))}});window.google={script:{run:mk()}}})()</script><script>'use strict';
+<script>window.NIHUL_BUILD='1798530701';window.NIHUL_WEB=true;(()=>{const mk=(ok,no)=>new Proxy({},{get:(_,k)=>k==='withSuccessHandler'?f=>mk(f,no):k==='withFailureHandler'?f=>mk(ok,f):(...a)=>{window.__webcall(k,a).then(r=>ok&&ok(r),e=>no&&no(e))}});window.google={script:{run:mk()}}})()</script><script>'use strict';
 const WEB=!!window.NIHUL_WEB;
 const G=typeof google==='object'&&!!(google&&google.script&&google.script.run);
 const KEY='nihul-avodot-v1';
@@ -438,8 +460,10 @@ const TPL=()=>[
  {id:'ready',name:'העבודה מוכנה',text:'שלום {איש קשר},\nהעבודה עבור {מוסד} מוכנה: {עבודה}.\nאשמח לשמוע אם הכול לשביעות רצונכם.'}];
 const num=v=>{if(v===''||v==null)return null;const n=typeof v==='number'?v:parseFloat(String(v).replace(/[^\d.\-]/g,''));return isFinite(n)?n:null};
 const str=v=>v==null?'':String(v);
-const blank=()=>({v:1,jobs:[],tasks:[],orgs:[],receipts:[],invoices:[],trash:[],biz:mkBiz({}),offers:OFFERS(),stages:STAGES(),tpl:TPL(),set:{theme:'light',lastBackup:'',changed:false,rem:{daily:false,weekly:false,monthly:false,cal:false,hour:7},mail:{daily:true,weekly:true,monthly:true,hour:7},restDays:[]}});
+const blank=()=>({v:1,jobs:[],tasks:[],orgs:[],receipts:[],invoices:[],expenses:[],excats:EXCATS(),trash:[],biz:mkBiz({}),offers:OFFERS(),stages:STAGES(),tpl:TPL(),set:{theme:'light',lastBackup:'',changed:false,rem:{daily:false,weekly:false,monthly:false,cal:false,hour:7},mail:{daily:true,weekly:true,monthly:true,hour:7},restDays:[]}});
 const mkJob=o=>({id:str(o.id)||uid(),org:str(o.org).trim(),contact:str(o.contact).trim(),inquiry:okDate(o.inquiry),req:str(o.req),price:num(o.price),offer:str(o.offer),offerAt:okDate(o.offerAt),deadline:okDate(o.deadline),stage:str(o.stage),advSum:num(o.advSum),advDate:okDate(o.advDate),demand:!!o.demand,demandAt:okDate(o.demandAt),balDate:okDate(o.balDate),balAuto:!!o.balAuto,receipt:!!o.receipt,notes:str(o.notes),sample:!!o.sample});
+const EXCATS=()=>['חומרים וציוד','הדפסה וצילום','נסיעות','תוכנות ומנויים','טלפון ואינטרנט','משרד','אחר'];
+const mkEx=o=>({id:str(o.id)||uid(),date:okDate(o.date),sum:num(o.sum),vendor:str(o.vendor).trim(),cat:str(o.cat).trim(),num:str(o.num).trim(),notes:str(o.notes),file:str(o.file),fname:str(o.fname),fsize:num(o.fsize)||0,ftype:str(o.ftype),sample:!!o.sample});
 const mkRc=o=>({id:str(o.id)||uid(),date:okDate(o.date),sum:num(o.sum),client:str(o.client).trim(),num:str(o.num).trim(),bank:!!o.bank,bankDate:okDate(o.bankDate),job:str(o.job),notes:str(o.notes),file:str(o.file),fname:str(o.fname),fsize:num(o.fsize)||0,ftype:str(o.ftype)});
 const BIZ=WEB?{name:'',taxId:'',phone:'',email:'',bank:'',branch:'',account:'',holder:'',legal:'העסק פטור ממע"מ לפי סעיף 31(3) לחוק מע"מ.\nקבלה כדין תופק ותישלח מיד עם קבלת התשלום בפועל.'}:{};
 const mkBiz=o=>{const b={};for(const k in BIZ)b[k]=o[k]==null?BIZ[k]:str(o[k]).trim();b.next=Math.max(1,Math.floor(num(o.next)||1003));b.sig=/^data:image\/(png|jpeg);base64,[\w+/=]+$/.test(o.sig||'')?o.sig:'';return b};
@@ -448,7 +472,7 @@ const mkTask=o=>({id:str(o.id)||uid(),title:str(o.title),due:okDate(o.due),prio:
 function norm(x){if(!x||!Array.isArray(x.jobs)||!Array.isArray(x.tasks))throw Error('bad');const b=blank();
   const list=(a,def)=>{const l=Array.isArray(a)?a.filter(i=>i&&i.id&&i.name).map(i=>({id:str(i.id),name:str(i.name),...(i.role?{role:str(i.role)}:{})})):[];def.filter(d=>d.role&&!l.some(i=>i.role===d.role)).forEach(d=>l.push({...d,id:uid()}));return l};
   b.offers=list(x.offers,OFFERS());b.stages=list(x.stages,STAGES());
-  b.jobs=x.jobs.map(mkJob);b.tasks=x.tasks.map(mkTask);const ar=k=>Array.isArray(x[k])?x[k]:[];b.receipts=ar('receipts').map(mkRc);b.invoices=ar('invoices').map(mkInv);b.trash=ar('trash').map(str);b.biz=mkBiz(x.biz||{});
+  b.jobs=x.jobs.map(mkJob);b.tasks=x.tasks.map(mkTask);const ar=k=>Array.isArray(x[k])?x[k]:[];b.receipts=ar('receipts').map(mkRc);b.invoices=ar('invoices').map(mkInv);b.expenses=ar('expenses').map(mkEx);if(Array.isArray(x.excats)&&x.excats.length)b.excats=x.excats.map(str).filter(Boolean);b.trash=ar('trash').map(str);b.biz=mkBiz(x.biz||{});
   b.orgs=(Array.isArray(x.orgs)?x.orgs:[]).map(o=>({name:str(o.name),phone:str(o.phone),email:str(o.email),notes:str(o.notes)}));
   b.tpl.forEach(t=>{const y=(x.tpl||[]).find(z=>z.id===t.id);if(y)t.text=str(y.text)});
   const s=x.set||{};const rm=s.rem||{};b.set={theme:s.theme==='dark'?'dark':'light',lastBackup:okDate(s.lastBackup),changed:!!s.changed,rem:{daily:!!rm.daily,weekly:!!rm.weekly,monthly:!!rm.monthly,cal:!!rm.cal,hour:Math.max(5,Math.min(22,Math.floor(num(rm.hour)||7)))},mail:(ml=>({daily:ml.daily!==false,weekly:ml.weekly!==false,monthly:ml.monthly!==false,hour:Math.max(5,Math.min(22,Math.floor(num(ml.hour)||7)))}))(s.mail||{}),restDays:(Array.isArray(s.restDays)?s.restDays:[]).map(okDate).filter(Boolean)};return b}
@@ -543,7 +567,7 @@ const PN={high:'דחוף',normal:'רגיל',low:'לא דחוף'};
 function exportBlob(){const jc=[...COLS.map(c=>[c[1],c[2],c[3]]),['הערות',28]],jr=a=>a.map(j=>[...COLS.map(c=>cell(j,c[0])),j.notes]);
   const tc=[['משימה',36],['תאריך יעד',13,'d'],['דחיפות',11],['הערות',30],['עבודה קשורה',30],['תאריך סיום',13,'d']],tr=a=>a.map(t=>{const j=job(t.job);return[t.title,t.due,PN[t.prio],t.notes,j?[j.org,j.req.split('\n')[0]].filter(Boolean).join(' - '):'',t.doneAt]});
   const n=Math.max(db.offers.length,db.stages.length);
-  return xlsx([{name:'הזנת עבודות',cols:jc,rows:jr(inP('active').sort(byDue))},{name:'הצעות שלא נסגרו',cols:jc,rows:jr(inP('offers'))},{name:'הסתיים ולא שולם',cols:jc,rows:jr(inP('collect'))},{name:'ארכיון עבודות',cols:jc,rows:jr(inP('archive'))},{name:'הזנת משימות',cols:tc,rows:tr(db.tasks.filter(t=>!t.done).sort(byTask))},{name:'משימות שסיימתי',cols:tc,rows:tr(db.tasks.filter(t=>t.done))},{name:'קבלות',cols:[['תאריך הקבלה',14,'d'],['סכום',12],['שם לקוח',30],['מספר קבלה',13],['הכסף בבנק',12],['תאריך הכסף בבנק',16,'d'],['הערות',24],['שם הקובץ',36]],rows:db.receipts.map(r=>[r.date,r.sum,r.client,r.num,yn(r.bank),r.bankDate,r.notes,r.fname])},{name:'חשבונות עסקה',cols:[['מספר',10],['תאריך',13,'d'],['לקוח',30],['תיאור',40],['סכום לתשלום',14],['מצב',11]],rows:db.invoices.map(v=>[v.num,v.date,v.client,v.lines.map(l=>l.desc).join('\n'),invTot(v),v.cancel?'מבוטל':'פעיל'])},{name:'רשימות',cols:[['מצב ההצעה',22],['שלב עבודה',22]],rows:Array.from({length:n},(_,i)=>[db.offers[i]?.name,db.stages[i]?.name])}])}
+  return xlsx([{name:'הזנת עבודות',cols:jc,rows:jr(inP('active').sort(byDue))},{name:'הצעות שלא נסגרו',cols:jc,rows:jr(inP('offers'))},{name:'הסתיים ולא שולם',cols:jc,rows:jr(inP('collect'))},{name:'ארכיון עבודות',cols:jc,rows:jr(inP('archive'))},{name:'הזנת משימות',cols:tc,rows:tr(db.tasks.filter(t=>!t.done).sort(byTask))},{name:'משימות שסיימתי',cols:tc,rows:tr(db.tasks.filter(t=>t.done))},{name:'קבלות',cols:[['תאריך הקבלה',14,'d'],['סכום',12],['שם לקוח',30],['מספר קבלה',13],['הכסף בבנק',12],['תאריך הכסף בבנק',16,'d'],['הערות',24],['שם הקובץ',36]],rows:db.receipts.map(r=>[r.date,r.sum,r.client,r.num,yn(r.bank),r.bankDate,r.notes,r.fname])},{name:'הוצאות',cols:[['תאריך',13,'d'],['ספק',28],['קטגוריה',18],['מספר מסמך',14],['סכום',12],['הערות',30],['שם הקובץ',36]],rows:(db.expenses||[]).map(x=>[x.date,x.vendor,x.cat,x.num,x.sum,x.notes,x.fname])},{name:'חשבונות עסקה',cols:[['מספר',10],['תאריך',13,'d'],['לקוח',30],['תיאור',40],['סכום לתשלום',14],['מצב',11]],rows:db.invoices.map(v=>[v.num,v.date,v.client,v.lines.map(l=>l.desc).join('\n'),invTot(v),v.cancel?'מבוטל':'פעיל'])},{name:'רשימות',cols:[['מצב ההצעה',22],['שלב עבודה',22]],rows:Array.from({length:n},(_,i)=>[db.offers[i]?.name,db.stages[i]?.name])}])}
 async function readXlsx(buf){const b=new Uint8Array(buf),v=new DataView(buf),td=new TextDecoder();let e=b.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('zip');
   const F={};let p=v.getUint32(e+16,true);for(let i=v.getUint16(e+10,true);i--;){const nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true);F[td.decode(b.subarray(p+46,p+46+nl))]={m:v.getUint16(p+10,true),s:v.getUint32(p+20,true),o:v.getUint32(p+42,true)};p+=46+nl+xl+cl}
   const get=async n=>{const f=F[n];if(!f)return null;const s=f.o+30+v.getUint16(f.o+26,true)+v.getUint16(f.o+28,true),raw=b.subarray(s,s+f.s);const t=f.m===0?td.decode(raw):await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();return new DOMParser().parseFromString(t,'application/xml')};
@@ -650,7 +674,7 @@ function go(v){navPush=v!==S.view;S.view=v;S.q='';S.rcf='';S.stage='';S.offer=''
 let tt;function toast(m,u,url){clearTimeout(tt);const e=$('#toast');e.innerHTML=`<span>${esc(m)}</span>${u?'<button data-act="undo">ביטול</button>':''}${url?`<button data-url="${esc(url)}">פתיחה</button>`:''}`;e.hidden=false;tt=setTimeout(()=>e.hidden=true,u||url?9000:4000)}
 const calUrl=(text,d)=>'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(text)+'&dates='+d.replace(/-/g,'')+'/'+addD(d,1).replace(/-/g,'')+'&details='+encodeURIComponent('ניהול עבודות');
 /* ---------- dialogs ---------- */
-function dlg(cls,html){const d=document.createElement('dialog');d.className=cls;d.innerHTML=html;document.body.append(d);d.addEventListener('close',()=>d.remove());d.addEventListener('cancel',e=>{if(e.target!==d)return;e.preventDefault();d.tryClose()});d.tryClose=()=>d.close();d.addEventListener('mousedown',e=>{if(e.target===d)d.tryClose()});d.showModal();return d}
+function dlg(cls,html){const d=document.createElement('dialog');d.className=cls;d.innerHTML=html;document.body.append(d);d.addEventListener('close',()=>d.remove());d.addEventListener('cancel',e=>{if(e.target!==d)return;e.preventDefault();d.tryClose()});d.tryClose=()=>d.close();const outR=e=>{if(e.target!==d)return false;const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};let down=false,selAt=0;d.addEventListener('change',e=>{if(e.target.tagName==='SELECT')selAt=Date.now()});d.addEventListener('mousedown',e=>{down=outR(e)&&Date.now()-selAt>600});d.addEventListener('click',e=>{if(down&&outR(e)&&Date.now()-selAt>600)d.tryClose();down=false});d.showModal();return d}
 const head=(t,x='')=>`<div class="dh"><h2>${t}</h2>${x}<button type="button" class="btn s" data-x aria-label="סגירה">✕</button></div>`;
 function ask(t,p,yes,danger){return new Promise(r=>{const d=dlg('pop',`${head(t)}<div class="bd">${p}</div><div class="df"><button type="button" class="btn ${danger?'d':'p'}" data-y>${yes}</button>${yes==='הבנתי'?'':'<button type="button" class="btn" data-x>חזרה</button>'}</div>`);let v=false;d.addEventListener('click',e=>{if(e.target.closest('[data-y]')){v=true;d.close()}if(e.target.closest('[data-x]'))d.close()});d.addEventListener('close',()=>r(v))})}
 const formObj=f=>{const o={};for(const e of f.elements)if(e.name)o[e.name]=e.type==='checkbox'?e.checked:e.value;return o};
@@ -748,7 +772,7 @@ window.addEventListener('storage',e=>{if(!G&&e.key===KEY&&e.newValue){load();und
 let dayNow=today();setInterval(()=>{if(today()!==dayNow&&!$('dialog[open]')){dayNow=today();render()}},6e4);
 /* ---------- quick add, bottom bar, today summary ---------- */
 function snapRc(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');i.onchange=()=>i.files.length&&(go('receipts'),addFiles([...i.files]));i.click()}
-function addMenu(){const it=[['new','עבודה חדשה','לקוח, דרישה, מחיר ודד־ליין'],['newtask','משימה חדשה','משהו לזכור לעשות, עם תאריך'],['snap','צילום קבלה',WEB?'מצלמים, והפרטים ממולאים לבד':'מצלמים ומצרפים לתיקיית הקבלות'],['rcnew','קבלה חדשה','הזנה ידנית, עם קובץ או בלי'],['inv','חשבון עסקה חדש','מכינים חשבון להורדה כ-PDF']];
+function addMenu(){const it=[['new','עבודה חדשה','לקוח, דרישה, מחיר ודד־ליין'],['newtask','משימה חדשה','משהו לזכור לעשות, עם תאריך'],['snap','צילום קבלה',WEB?'מצלמים, והפרטים ממולאים לבד':'מצלמים ומצרפים לתיקיית הקבלות'],['rcnew','קבלה חדשה','הזנה ידנית, עם קובץ או בלי'],['exnew','הוצאה חדשה','חשבונית של ספק, עם צילום או בלי'],['inv','חשבון עסקה חדש','מכינים חשבון להורדה כ-PDF']];
  const d=dlg('pop addm',`${head('מה להוסיף?')}<div class="bd addl">${it.map(([k,t,s])=>`<button type="button" data-k="${k}"><b>${t}</b><small>${s}</small></button>`).join('')}</div>`);
  d.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(e.target.closest('[data-x]'))return d.close();if(!b)return;d.close();const k=b.dataset.k;if(k==='snap')snapRc();else A[k]?.()});$('[data-k]',d).focus()}
 A.addmenu=addMenu;
@@ -787,9 +811,28 @@ const FN=()=>[...NAV.filter(Boolean).map(([k,t])=>({t,s:'מסך',k:t,f:()=>go(k)
   {t:'מקום לקבצים',s:'הגדרות וגיבוי',k:'מקום אחסון נפח קבצים',f:secGo('settings','מקום לקבצים')}]:[]),
  ...(WEB?[{t:'דיווח על בעיה או הצעה לשיפור',s:'איך משתמשים?',k:'דיווח בעיה באג תקלה הצעה שיפור רעיון משוב פנייה',f:secGo('help','דיווח על בעיה')}]:[]),
  {t:'דוח חודשי',s:'הכנסות',k:'דוח חודש סיכום הכנסות',f:secGo('income','דוח חודשי')},
+ {t:'הוצאה חדשה',s:'פעולה',k:'הוצאות חשבונית ספק קנייה הוספה',f:()=>openEx()},
+ {t:'צילום חשבונית הוצאה',s:'פעולה',k:'מצלמה סריקה הוצאות ספק',f:()=>A.exsnap()},
+ {t:'בחירה של כמה',s:'פעולה',k:'סימון כמה מרובה בחירה ביחד כולם',f:()=>{const v=SELV[S.view]?S.view:'collect';if(S.view!==v)go(v);selStart(SELV[v])}},
+ {t:'שיתוף לרואה החשבון',s:'הכנסות',k:'רואה חשבון רו"ח שיתוף שליחה דוח קבלות חודש',f:secGo('income','דוח חודשי')},
  {t:'מחיקת כל הנתונים',s:'הגדרות וגיבוי',k:'מחיקה איפוס',f:secGo('settings','מחיקת הכול')}];
-function fnFind(q){q=q.toLowerCase().replace(/["'״׳]/g,'');if(q.length<2)return[];return FN().map((f,i)=>({...f,i})).filter(f=>(f.t+' '+f.k+' '+f.s).toLowerCase().includes(q)||q.split(/\s+/).every(w=>w.length>1&&(f.t+' '+f.k).toLowerCase().includes(w))).slice(0,6)}
-A.fn=id=>{const f=FN()[+id];if(f){$('#gs').value='';$('.res').hidden=true;f.f()}};
+/* everything else on the site: headings, buttons and help topics, read from the screens themselves */
+const VNAME=v=>(NAV.find(n=>n&&n[0]===v)||[,v==='admin'?'ניהול משתמשים':v==='help'?'איך משתמשים?':''])[1];
+const goFind=(v,txt)=>()=>{go(v);setTimeout(()=>{const all=[...$$('main h2,main summary,main button,main label,main a.btn')];const e=all.find(x=>x.textContent.replace(/\s+/g,' ').trim()===txt)||all.find(x=>x.textContent.includes(txt));if(!e)return;const det=e.closest('details');if(det)det.open=true;const p=e.closest('section,details,.panel')||e;p.scrollIntoView({block:'start',behavior:'smooth'});p.classList.add('flash');e.classList.add('flash');setTimeout(()=>{p.classList.remove('flash');e.classList.remove('flash')},1800)},150)};
+let SIDX=null,SIDXt=0;
+function siteIdx(){if(SIDX&&Date.now()-SIDXt<60e3)return SIDX;const out=[],seen=new Set();const sv=S.view;
+ for(const v of ['settings','help','income','invoices','receipts','expenses','tasks','cal','orgs','collect','jobs']){if(!V[v])continue;let h='';try{h=V[v]()}catch(e){continue}
+  const t=document.createElement('template');t.innerHTML=h;
+  t.content.querySelectorAll('h2,summary,button,label,a.btn').forEach(el=>{if(el.closest('tbody,.orgs,.board,.res'))return;const x=el.textContent.replace(/\s+/g,' ').trim();if(x.length<3||x.length>60||/^\d|₪/.test(x))return;
+   const det=el.tagName==='SUMMARY'?el.parentElement:null,k=v+'|'+x;if(seen.has(k))return;seen.add(k);
+   out.push({t:x,s:VNAME(v),k:det?det.textContent.slice(0,600):(el.closest('section')?.querySelector('h2')?.textContent||''),f:goFind(v,x)})})}
+ S.view=sv;SIDX=out;SIDXt=Date.now();return out}
+const ALLFN=()=>{const a=FN(),ts=new Set(a.map(f=>f.t));return[...a,...siteIdx().filter(f=>!ts.has(f.t))]};
+const fnNorm=x=>x.toLowerCase().replace(/["'״׳]/g,'');
+function fnFind(q){q=fnNorm(q);if(q.length<2)return[];const L=ALLFN().map((f,i)=>({...f,i}));const ws=q.split(/\s+/).filter(w=>w.length>1);
+ const sc=f=>{const t=fnNorm(f.t),k=fnNorm(f.k+' '+f.s);if(t.includes(q))return 3;if(ws.length&&ws.every(w=>t.includes(w)))return 2;if(k.includes(q)||ws.length&&ws.every(w=>(t+' '+k).includes(w)))return 1;return 0};
+ return L.map(f=>({...f,sc:sc(f)})).filter(f=>f.sc).sort((a,b)=>b.sc-a.sc).slice(0,8)}
+A.fn=id=>{const f=ALLFN()[+id];if(f){$('#gs').value='';$('.res').hidden=true;f.f()}};
 /* מעברים: מסך חדש מונח כמו דף, מספרים שרצים לערך החדש, חותמת בשינוי שלב, ועמוד כניסה שמודפס */
 const MO=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 let moView=null;const moNums={};
@@ -961,21 +1004,21 @@ A.weekoff=id=>{try{localStorage.setItem('nihul-week',id)}catch(e){}render()};
 /* monthly report */
 const ymOf=d=>d.slice(0,7),ymPrev=ym=>{let[y,m]=ym.split('-').map(Number);m--;if(!m){m=12;y--}return y+'-'+String(m).padStart(2,'0')},ymName=ym=>MON[+ym.slice(5)-1]+' '+ym.slice(0,4);
 function monthData(ym){const P=payments().filter(p=>p.date&&ymOf(p.date)===ym),pv=payments().filter(p=>p.date&&ymOf(p.date)===ymPrev(ym)).reduce((s,p)=>s+p.sum,0),tot=P.reduce((s,p)=>s+p.sum,0),o={};P.forEach(p=>{const k=p.j.org||'ללא שם מוסד';o[k]=(o[k]||0)+p.sum});
- const done=db.jobs.filter(j=>j.balDate&&ymOf(j.balDate)===ym).length,rc=db.receipts.filter(r=>r.date&&ymOf(r.date)===ym);return{P,tot,pv,orgs:Object.entries(o).sort((a,b)=>b[1]-a[1]),done,rc}}
+ const done=db.jobs.filter(j=>j.balDate&&ymOf(j.balDate)===ym).length,rc=db.receipts.filter(r=>r.date&&ymOf(r.date)===ym),ex=(db.expenses||[]).filter(x=>x.date&&ymOf(x.date)===ym),exT=ex.reduce((s,x)=>s+(x.sum||0),0);return{P,tot,pv,orgs:Object.entries(o).sort((a,b)=>b[1]-a[1]),done,rc,ex,exT}}
 function monthPanel(){const t=today(),def=+t.slice(8)<=10?ymPrev(ymOf(t)):ymOf(t),ym=S.rm||def,L=[];let c=ymOf(t);for(let i=0;i<13;i++){L.push(c);c=ymPrev(c)}const m=monthData(ym),ch=m.pv?Math.round((m.tot-m.pv)/m.pv*100):null;
  return`<section class="panel mrep"><div class="wh"><h2>דוח חודשי</h2><select data-ch="rmonth" aria-label="חודש">${L.map(x=>`<option value="${x}" ${x===ym?'selected':''}>${ymName(x)}</option>`).join('')}</select></div>
- <div class="wg"><div><b>${money(m.tot)}</b><span>נכנס ב${MON[+ym.slice(5)-1]}${ch!=null?`, ${ch>=0?'+':''}${ch}% מהחודש הקודם`:''}</span></div><div><b>${m.done}</b><span>עבודות ששולמו במלואן</span></div><div><b>${m.rc.length}</b><span>קבלות בחודש</span></div></div>
+ <div class="wg"><div><b>${money(m.tot)}</b><span>נכנס ב${MON[+ym.slice(5)-1]}${ch!=null?`, ${ch>=0?'+':''}${ch}% מהחודש הקודם`:''}</span></div><div><b>${m.done}</b><span>עבודות ששולמו במלואן</span></div><div><b>${m.rc.length}</b><span>קבלות בחודש</span></div>${m.ex.length?`<div><b>${money(m.exT)}</b><span>הוצאות (${m.ex.length})</span></div><div><b>${money(m.tot-m.exT)}</b><span>נשאר אחרי הוצאות</span></div>`:''}</div>
  ${m.orgs.length?`<p class="mut">לפי מוסד: ${m.orgs.slice(0,4).map(([k,v])=>`${esc(k)} ${money(v)}`).join(', ')}${m.orgs.length>4?` ועוד ${m.orgs.length-4}`:''}</p>`:''}
- <div class="btns">${B('rmx','הורדת הדוח לאקסל','',ym)}${m.rc.some(r=>r.file)?B('rmz','קבלות החודש בקובץ אחד','',ym):''}${B('rms',navigator.canShare?'שיתוף לרואה החשבון':'הכנה לשליחה לרואה החשבון','',ym)}</div></section>`}
+ <div class="btns">${B('rmx','הורדת הדוח לאקסל','',ym)}${m.rc.some(r=>r.file)||m.ex.some(x=>x.file)?B('rmz','מסמכי החודש בקובץ אחד','',ym):''}${B('rms',navigator.canShare?'שיתוף לרואה החשבון':'הכנה לשליחה לרואה החשבון','',ym)}</div></section>`}
 C.rmonth=(_,e)=>{S.rm=e.value;render()};
-function monthXlsx(ym){const m=monthData(ym);return xlsx([{name:'תשלומים',cols:[['תאריך',13,'d'],['מוסד',28],['עבודה',36],['סוג',10],['סכום',12]],rows:m.P.sort((a,b)=>a.date.localeCompare(b.date)).map(p=>[p.date,p.j.org,p.j.req,p.k,p.sum])},{name:'קבלות',cols:[['תאריך',13,'d'],['לקוח',28],['מספר',12],['סכום',12],['הכסף בבנק',14,'d']],rows:m.rc.map(r=>[r.date,r.client,r.num,r.sum,r.bankDate])},{name:'סיכום',cols:[['פרט',30],['ערך',16]],rows:[['חודש',ymName(ym)],['סך הכנסות',m.tot],['החודש הקודם',m.pv],['עבודות ששולמו',m.done],['קבלות',m.rc.length]]}])}
-async function monthZip(ym){const L=db.receipts.filter(r=>r.file&&r.date&&ymOf(r.date)===ym),out=[],used={};for(const r of L){const b=await fileB(r);if(!b)continue;let n=rcName(r);used[n]=(used[n]||0)+1;if(used[n]>1)n=n.replace(/(\.[^.]*)?$/,` (${used[n]})$1`);out.push([n,new Uint8Array(await b.arrayBuffer())])}return zip(out,'application/zip')}
-Object.assign(A,{rmx:ym=>dl(monthXlsx(ym),`דוח ${ymName(ym)}.xlsx`),rmz:async ym=>{toast('מכין את הקובץ…');dl(await monthZip(ym),`קבלות ${ymName(ym)}.zip`)},
- rms:async ym=>{const mk=()=>[new File([monthXlsx(ym)],`דוח ${ymName(ym)}.xlsx`,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})],hasF=db.receipts.some(r=>r.file&&r.date&&ymOf(r.date)===ym);
-  const share=async f=>{try{if(navigator.canShare&&navigator.canShare({files:f})){await navigator.share({files:f,title:'דוח '+ymName(ym),text:`דוח הכנסות וקבלות, ${ymName(ym)}`});return}}catch(e){if(e.name==='AbortError')return}f.forEach(x=>dl(x,x.name));toast('המכשיר לא איפשר שיתוף ישיר, אז הקבצים ירדו אליו. אפשר לצרף אותם למייל או לוואטסאפ לרואה החשבון.')};
+function monthXlsx(ym){const m=monthData(ym);return xlsx([{name:'תשלומים',cols:[['תאריך',13,'d'],['מוסד',28],['עבודה',36],['סוג',10],['סכום',12]],rows:m.P.sort((a,b)=>a.date.localeCompare(b.date)).map(p=>[p.date,p.j.org,p.j.req,p.k,p.sum])},{name:'קבלות',cols:[['תאריך',13,'d'],['לקוח',28],['מספר',12],['סכום',12],['הכסף בבנק',14,'d']],rows:m.rc.map(r=>[r.date,r.client,r.num,r.sum,r.bankDate])},{name:'הוצאות',cols:[['תאריך',13,'d'],['ספק',28],['קטגוריה',18],['מספר מסמך',14],['סכום',12],['הערות',30]],rows:m.ex.sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[x.date,x.vendor,x.cat,x.num,x.sum,x.notes])},{name:'סיכום',cols:[['פרט',30],['ערך',16]],rows:[['חודש',ymName(ym)],['סך הכנסות',m.tot],['סך הוצאות',m.exT],['נשאר אחרי הוצאות',m.tot-m.exT],['החודש הקודם (הכנסות)',m.pv],['עבודות ששולמו',m.done],['קבלות',m.rc.length],['מסמכי הוצאות',m.ex.length]]}])}
+async function monthZip(ym){const L=db.receipts.filter(r=>r.file&&r.date&&ymOf(r.date)===ym),out=[],used={};for(const r of L){const b=await fileB(r);if(!b)continue;let n=rcName(r);used[n]=(used[n]||0)+1;if(used[n]>1)n=n.replace(/(\.[^.]*)?$/,` (${used[n]})$1`);out.push([n,new Uint8Array(await b.arrayBuffer())])}for(const x of (db.expenses||[]).filter(x=>x.file&&x.date&&ymOf(x.date)===ym)){const b=await fileB(x);if(!b)continue;let n='הוצאות/'+exName(x);used[n]=(used[n]||0)+1;if(used[n]>1)n=n.replace(/(\.[^./]*)?$/,` (${used[n]})$1`);out.push([n,new Uint8Array(await b.arrayBuffer())])}return zip(out,'application/zip')}
+Object.assign(A,{rmx:ym=>dl(monthXlsx(ym),`דוח ${ymName(ym)}.xlsx`),rmz:async ym=>{toast('מכין את הקובץ…');dl(await monthZip(ym),`מסמכים ${ymName(ym)}.zip`)},
+ rms:async ym=>{const mk=()=>[new File([monthXlsx(ym)],`דוח ${ymName(ym)}.xlsx`,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})],hasF=[...db.receipts,...(db.expenses||[])].some(r=>r.file&&r.date&&ymOf(r.date)===ym);
+  const share=async f=>{try{if(navigator.canShare&&navigator.canShare({files:f})){await navigator.share({files:f,title:'דוח '+ymName(ym),text:`דוח הכנסות, הוצאות וקבלות, ${ymName(ym)}`});return}}catch(e){if(e.name==='AbortError')return}f.forEach(x=>dl(x,x.name));toast('המכשיר לא איפשר שיתוף ישיר, אז הקבצים ירדו אליו. אפשר לצרף אותם למייל או לוואטסאפ לרואה החשבון.')};
   if(!hasF)return share(mk());
-  toast('מכין את הקבצים…');const f=mk();try{f.push(new File([await monthZip(ym)],`קבלות ${ymName(ym)}.zip`,{type:'application/zip'}))}catch(e){}
-  const d=dlg('pop',`${head('הקבצים מוכנים')}<div class="bd"><p>דוח ההכנסות וקבלות ${esc(ymName(ym))} מוכנים לשליחה לרואה החשבון.</p><div class="btns" style="margin-top:12px">${B('x','שיתוף','p')}</div></div>`);
+  toast('מכין את הקבצים…');const f=mk();try{f.push(new File([await monthZip(ym)],`מסמכים ${ymName(ym)}.zip`,{type:'application/zip'}))}catch(e){}
+  const d=dlg('pop',`${head('הקבצים מוכנים')}<div class="bd"><p>הדוח של ${esc(ymName(ym))} (הכנסות והוצאות) והמסמכים של החודש מוכנים לשליחה לרואה החשבון.</p><div class="btns" style="margin-top:12px">${B('x','שיתוף','p')}</div></div>`);
   d.addEventListener('click',e=>{if(e.target.closest('[data-x]'))return d.close();if(e.target.closest('[data-act=x]')){d.close();share(f)}})}});
 {const _inc=V.income;V.income=()=>_inc()+monthPanel()}
 /* ---------- push: what to send each morning (computed here, sent by the server) ---------- */
@@ -1004,6 +1047,154 @@ function mailPlan(){const r=db.set.mail,P={},t=today();for(let i=0;i<21;i++){con
    ti=ti||'דוח חודשי: '+ymName(ym);S.push({h:'דוח חודשי: '+ymName(ym),L})}
   if(S.length)P[d]={t:ti,s:S}}
  return{h:r.hour,d:P}}
+/* ---------- expenses ---------- */
+const exName=x=>fn([x.vendor,x.num&&'מסמך '+x.num,x.sum!=null&&x.sum].filter(Boolean).join(' - ')||x.fname.replace(/\.[^.]*$/,'')||'הוצאה')+ext(x.fname);
+const exGuess=t=>{t=str(t);const R=[[/דפוס|הדפס|צילום|דיו|טונר|נייר/,'הדפסה וצילום'],[/דלק|פז|סונול|דור אלון|דלק|ten|yellow|חני|רכבת|אוטובוס|מונית|גט|רב.?קו/i,'נסיעות'],[/אדובי|adobe|canva|קנבה|google|גוגל|microsoft|מיקרוסופט|מנוי|zoom|זום/i,'תוכנות ומנויים'],[/סלקום|פרטנר|הוט|בזק|גולן|פלאפון|אינטרנט|019|012|we4g/i,'טלפון ואינטרנט'],[/משרד|אופיס|office|כלי כתיבה/i,'משרד']];for(const[r,c]of R)if(r.test(t)&&db.excats.includes(c))return c;return''};
+NAV.splice(NAV.findIndex(n=>n&&n[0]==='receipts')+1,0,['expenses','הוצאות',()=>db.expenses.length]);
+V.expenses=()=>{const all=db.expenses,y=S.exy||String(new Date().getFullYear()),ys=[...new Set([String(new Date().getFullYear()),...all.filter(x=>x.date).map(x=>x.date.slice(0,4))])].sort().reverse(),q=S.q.trim().toLowerCase();
+ const a=all.filter(x=>(y==='all'||(x.date||'').startsWith(y)||!x.date&&y===ys[0])&&(!S.exc||x.cat===S.exc)&&(!q||[x.vendor,x.num,x.sum,x.notes,x.cat,x.fname].join(' ').toLowerCase().includes(q))).sort((p,r)=>cmpD(r.date,p.date)),sum=l=>l.reduce((t,x)=>t+(x.sum||0),0);
+ const yr=all.filter(x=>(x.date||'').startsWith(y)),byc={};yr.forEach(x=>{const k=x.cat||'בלי קטגוריה';byc[k]=(byc[k]||0)+(x.sum||0)});
+ const inc=payments().filter(p=>p.date&&p.date.startsWith(y)).reduce((t,p)=>t+p.sum,0);
+ return`<div class="hd"><h1>הוצאות</h1>${B('exnew','הוצאה בלי קובץ')}${B('exsnap','צילום חשבונית','p')}<p>${y==='all'?'כל השנים':'ב-'+y}: הוצאות <b>${money(sum(y==='all'?all:yr))}</b>${y!=='all'?` · הכנסות ${money(inc)} · נשאר <b>${money(inc-sum(yr))}</b>`:''}</p></div>
+ <button type="button" class="zone upz" data-act="exadd"><b>הוספת חשבוניות של הוצאות</b><small>גוררים לכאן קבצים, או לוחצים לבחירה. PDF או תמונה${WEB?'. הפרטים ממולאים לבד':''}</small></button>
+ <div class="btns" style="margin:14px 0"><input id="fq" type="search" placeholder="חיפוש לפי ספק, מספר או סכום" value="${esc(S.q)}" aria-label="חיפוש בהוצאות" style="width:250px"><select data-ch="exy" aria-label="שנה">${ys.map(v=>`<option ${v===y?'selected':''}>${v}</option>`).join('')}<option value="all" ${y==='all'?'selected':''}>כל השנים</option></select><select data-ch="exc" aria-label="קטגוריה"><option value="">כל הקטגוריות</option>${db.excats.map(c=>`<option ${c===S.exc?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+ ${a.length?`<div class="tw"><table><thead><tr><th>תאריך</th><th>ספק</th><th>קטגוריה</th><th>סכום</th><th>מספר מסמך</th><th>קובץ</th></tr></thead><tbody>${a.map(x=>`<tr><td>${fmt(x.date)}</td><td><button class="link" data-act="ex" data-id="${esc(x.id)}"><b>${esc(x.vendor||x.fname||'ללא שם')}</b></button>${!x.sum||!x.date?'<span class="tag a">חסרים פרטים</span>':''}</td><td><select data-ch="excat" data-id="${esc(x.id)}" aria-label="קטגוריה של ${esc(x.vendor)}"><option value="">בלי קטגוריה</option>${db.excats.map(c=>`<option ${c===x.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></td><td>${money(x.sum)}</td><td>${esc(x.num)}</td><td>${x.file?B('exopen','פתיחה','s',x.id):'<span class="mut">אין</span>'}</td></tr>`).join('')}</tbody></table></div>`:`<div class="panel empty">${all.length?'אין תוצאות לסינון.':'כאן נרשמות ההוצאות של העסק: חומרים, הדפסה, נסיעות ומנויים. הן נכנסות לדוח החודשי ולשיתוף לרואה החשבון.'}</div>`}
+ ${yr.length&&y!=='all'?`<section class="panel" style="margin-top:14px"><h2>לפי קטגוריה ב-${y}</h2><table><tbody>${Object.entries(byc).sort((p,r)=>r[1]-p[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td><b>${money(v)}</b></td></tr>`).join('')}</tbody></table></section>`:''}
+ <details class="panel excats" style="margin-top:14px"><summary><h2>קטגוריות הוצאות</h2></summary>${db.excats.map((c,i)=>`<div class="li"><input value="${esc(c)}" data-ch="excname" data-id="${i}" aria-label="שם קטגוריה"><button class="btn s d" data-act="excdel" data-id="${i}" aria-label="מחיקת ${esc(c)}">✕</button></div>`).join('')}<form class="li" data-exadd="1"><input name="n" placeholder="קטגוריה חדשה" aria-label="קטגוריה חדשה"><button class="btn">הוספה</button></form></details>`};
+Object.assign(C,{exy:(_,e)=>{S.exy=e.value;render()},exc:(_,e)=>{S.exc=e.value;render()},
+ excat:(id,e)=>commit('הקטגוריה עודכנה',()=>db.expenses.find(x=>x.id===id).cat=e.value),
+ excname:(i,e)=>{const v=e.value.trim(),o=db.excats[+i];if(!v||v===o)return render();commit('השם עודכן',()=>{db.excats[+i]=v;db.expenses.forEach(x=>{if(x.cat===o)x.cat=v})})}});
+document.addEventListener('submit',e=>{if(!e.target.dataset.exadd)return;e.preventDefault();const v=e.target.n.value.trim();if(!v)return;if(db.excats.includes(v))return toast('הקטגוריה כבר קיימת');commit('הקטגוריה נוספה',()=>db.excats.push(v))});
+async function addEx(fl){const N=[];let bad=0,dup=0;for(const f of fl){if(!SAFE.includes(f.type)&&ext(f.name)!=='.pdf'){bad++;continue}if([...db.expenses,...N].some(x=>x.fname===f.name&&x.fsize===f.size)){dup++;continue}try{N.push(mkEx({...(await storeFile(f)),date:today()}))}catch(e){bad++}}
+ const x=(dup?` ${dup} כבר היו כאן.`:'')+(bad?` ${bad} לא נשמרו (רק PDF או תמונה).`:'');if(!N.length)return toast('לא נוספו קבצים.'+x);
+ commit((N.length===1?'נוספה הוצאה אחת.':`נוספו ${N.length} הוצאות.`)+x,()=>db.expenses.push(...N));openEx(N[0].id,null,true)}
+function openEx(id,pre,auto){const ex=id&&db.expenses.find(x=>x.id===id);if(id&&!ex)return;const r=ex||mkEx(pre||{date:today()});let nf=null,url;
+ const d=dlg('pop rcd',`<form novalidate>${head(ex?'פרטי ההוצאה':'הוצאה חדשה')}<div class="rcg"><div class="pv" data-pv></div><div class="bd"><fieldset style="margin:0">${F('תאריך','date',r.date,'date')}${F('סכום (₪)','sum',r.sum,'number','step="any"')}${F('ספק','vendor',r.vendor,'text','full list="exl"')}<label class="f">קטגוריה<select name="cat"><option value="">בלי קטגוריה</option>${db.excats.map(c=>`<option ${c===r.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label>${F('מספר מסמך','num',r.num)}<label class="f full">הערות<textarea name="notes" rows="2">${esc(r.notes)}</textarea></label></fieldset><datalist id="exl">${[...new Set(db.expenses.map(x=>x.vendor))].filter(Boolean).map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div></div><div class="df"><button class="btn p">שמירה</button><button type="button" class="btn" data-x>ביטול</button><span class="err" role="alert"></span><span class="gap"></span>${ex?'<button type="button" class="btn s d" data-del>מחיקה</button>':''}</div></form>`);
+ const f=$('form',d);
+ const rdB=()=>WEB?`<button type="button" class="btn s rdb" data-rd>✦ מילוי אוטומטי מהמסמך</button><p class="rdm" role="status"></p>`:'';
+ const show=async()=>{const p=$('[data-pv]',d);if(WEB&&!nf&&r.file&&r.ftype==='application/pdf'){p.innerHTML=`<iframe src="/api/file/${encodeURIComponent(r.file)}" title="תצוגת המסמך"></iframe><button type="button" class="btn s" data-at>החלפת הקובץ</button>${rdB()}`;return}
+  if(!nf&&r.file)p.innerHTML='<p class="mut">טוען…</p>';const b=nf?new Blob([nf],{type:nf.type}):r.file?await fileB(r):null;if(!d.isConnected)return;if(url)URL.revokeObjectURL(url);url=b&&URL.createObjectURL(b);const ty=b?.type;
+  p.innerHTML=(b&&SAFE.includes(ty)?ty==='application/pdf'?`<iframe src="${url}#toolbar=0&navpanes=0" title="תצוגת המסמך"></iframe>`:`<img src="${url}" alt="תצוגת המסמך">`:`<p class="mut">${r.file&&!nf?'הקובץ לא נמצא.':'עוד לא צורף קובץ.'}</p>`)+`<button type="button" class="btn s" data-at>${b?'החלפת הקובץ':'צירוף קובץ'}</button>${b?rdB():''}`};
+ const doRead=async()=>{const bt=$('[data-rd]',d),m=$('.rdm',d);if(!bt||bt.disabled)return;bt.disabled=true;bt.textContent='קורא את המסמך…';m.textContent='';
+  try{const b=nf?new Blob([nf],{type:nf.type}):await fileB(r);if(!b)throw Error('הקובץ לא נמצא.');const o=await readFile(b,r.ftype);if(!d.isConnected)return;
+   const put=(n,v)=>{if(v==null||v==='')return 0;const el=f[n];if(String(el.value)===String(v))return 0;el.value=v;el.classList.add('ai');return 1};
+   let c=0;c+=put('date',o.date);c+=put('sum',o.total);c+=put('vendor',o.client);c+=put('num',o.num);if(!f.notes.value&&o.desc)c+=put('notes',o.desc);if(!f.cat.value){const g=exGuess([o.client,o.desc].join(' '));if(g)c+=put('cat',g)}
+   m.textContent=c?`מולאו ${c} שדות מהמסמך, מסומנים בצהוב. כדאי לבדוק לפני השמירה.`:'לא נמצאו במסמך פרטים חדשים.';bt.textContent='✦ קריאה שוב'}catch(e){m.textContent=e.message||'הקריאה לא הצליחה.';bt.textContent='✦ ניסיון נוסף'}bt.disabled=false};
+ show().then(()=>{if(auto&&WEB&&!r.sum&&!r.vendor)doRead()});guard(d,f);d.addEventListener('close',()=>url&&URL.revokeObjectURL(url));
+ f.vendor.addEventListener('change',()=>{if(f.cat.value)return;const p=db.expenses.find(x=>x.vendor===f.vendor.value&&x.cat);f.cat.value=p?p.cat:exGuess(f.vendor.value)});
+ f.addEventListener('submit',async e=>{e.preventDefault();const o=formObj(f),er=$('.err',d),bad=$$('input[type=number],input[type=date]',f).find(i=>!i.validity.valid);if(bad){er.textContent='יש ערך לא תקין';return bad.focus()}
+  if(!o.vendor.trim()&&!o.sum&&!r.file&&!nf){er.textContent='צריך למלא ספק או סכום';return f.vendor.focus()}
+  let fl={};if(nf)try{fl=await storeFile(nf)}catch(_){er.textContent='הקובץ לא נשמר. ייתכן שהוא גדול מדי.';return}
+  d.close();commit('ההוצאה נשמרה',()=>{if(nf&&r.file)db.trash.push(r.file);const n=mkEx({...r,...o,...fl});if(ex)Object.assign(db.expenses.find(x=>x.id===id),n);else db.expenses.push(n)})});
+ d.addEventListener('input',e=>e.target.classList?.remove('ai'));
+ d.addEventListener('click',async e=>{if(e.target.closest('[data-x]'))d.tryClose();if(e.target.closest('[data-rd]'))doRead();if(e.target.closest('[data-at]'))pick('.pdf,image/png,image/jpeg,image/webp,image/gif',x=>{if(!SAFE.includes(x.type))return $('.err',d).textContent='אפשר לצרף PDF או תמונה';nf=x;show()});
+  if(e.target.closest('[data-del]')&&await ask('למחוק את ההוצאה?','<p>גם הקובץ המצורף יימחק.</p>','מחיקה',1)){d.close();exDel([id])}})}
+const exDel=ids=>commit(ids.length===1?'ההוצאה נמחקה':`${ids.length} הוצאות נמחקו`,()=>{db.expenses.filter(x=>ids.includes(x.id)&&x.file).forEach(x=>db.trash.push(x.file));db.expenses=db.expenses.filter(x=>!ids.includes(x.id))});
+const exFiles=(fn)=>{const i=document.createElement('input');i.type='file';i.multiple=true;i.accept='.pdf,image/png,image/jpeg,image/webp,image/gif';i.onchange=()=>i.files.length&&fn([...i.files]);i.click()};
+async function exOpenFile(id){const x=db.expenses.find(y=>y.id===id);if(!x||!x.file)return;if(WEB)return window.open('/api/file/'+encodeURIComponent(x.file),'_blank');const b=await fileB(x);if(!b)return toast('הקובץ לא נמצא');window.open(URL.createObjectURL(b),'_blank')}
+Object.assign(A,{exnew:()=>openEx(),ex:id=>openEx(id),exopen:exOpenFile,exadd:()=>exFiles(fl=>addEx(fl)),
+ exsnap:()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.setAttribute('capture','environment');i.onchange=()=>i.files.length&&(S.view!=='expenses'&&go('expenses'),addEx([...i.files]));i.click()},
+ excdel:i=>{const c=db.excats[+i],n=db.expenses.filter(x=>x.cat===c).length;commit(n?`הקטגוריה נמחקה. ${n} הוצאות נשארו בלי קטגוריה`:'הקטגוריה נמחקה',()=>{db.excats.splice(+i,1);db.expenses.forEach(x=>{if(x.cat===c)x.cat=''})})}});
+/* drop files on the expenses page */
+document.addEventListener('drop',e=>{if(S.view!=='expenses'||!e.dataTransfer?.files?.length||$('dialog[open]'))return;e.preventDefault();e.stopImmediatePropagation();$('.upz')?.classList.remove('over');addEx([...e.dataTransfer.files])},true);
+/* sample data gets a few expenses too */
+{const s0=A.sample,u0=A.unsample;A.sample=()=>{s0();const t=today(),m=d=>addD(t,-d);db.expenses.push(...[['דפוס הגליל',m(3),420,'הדפסה וצילום','2231'],['סונול',m(9),180,'נסיעות',''],['קנבה',m(14),55,'תוכנות ומנויים','INV-88'],['אופיס דיפו',m(20),96.5,'משרד','70114']].map(([v,d,s,c,n])=>mkEx({vendor:v,date:d,sum:s,cat:c,num:n,sample:true})));save();render()};
+ A.unsample=()=>commit('נתוני הדוגמה נוקו',()=>{db.jobs=db.jobs.filter(j=>!j.sample);db.tasks=db.tasks.filter(j=>!j.sample);db.expenses=db.expenses.filter(x=>!x.sample)});void u0}
+
+/* ---------- quick actions: right click, or a long press on a phone ---------- */
+const pickedType=a=>({open:'job',task:'task',rc:'rc',rcopen:'rc',ex:'ex',exopen:'ex'})[a];
+function ctxTarget(t){if(t.closest('input,textarea,select,[contenteditable],dialog,.ctx,#selbar,.side,header.top'))return null;
+ let b=t.closest('[data-act][data-id]');if(!b||b.dataset.act==='taskon'||b.dataset.act==='day'){const cell=t.closest('.cal>div');if(cell){const a=$('[data-act=taskon]',cell);if(a&&!t.closest('.ev'))return{k:'day',id:a.dataset.id}}if(b&&b.dataset.act==='day')return{k:'day',id:b.dataset.id}}
+ if(!b){const r=t.closest('tr,.row,.card');b=r&&$('[data-act][data-id]',r)}
+ if(b){const a=b.dataset.act,ty=pickedType(a);if(ty)return{k:ty,id:b.dataset.id};if(a==='org')return{k:'org',id:b.dataset.id};if(a==='invopen')return{k:'inv',id:b.dataset.id}}
+ if(t.closest('main,.wrap'))return{k:'empty'};return null}
+function ctxItems(x){const id=x.id,later=fn=>()=>setTimeout(fn,0);
+ if(x.k==='job'){const j=job(id);if(!j)return[];const P=place(j);return[{t:'פתיחה',f:()=>openJob(id)},
+  {t:'העברה לשלב',sub:[...db.stages.map(s=>({t:s.name,on:j.stage===s.id,f:()=>move(id,s.id)})),{sep:1},{t:db.offers.find(o=>o.role==='lost').name,on:P==='offers',f:()=>move(id,'@lost')}]},
+  {t:'מצב ההצעה',sub:db.offers.map(o=>({t:o.name,on:j.offer===o.id,f:()=>commit('מצב ההצעה עודכן',()=>{const y=job(id);y.offer=o.id;y.offerAt=today()})}))},
+  ...(paid(j)?[]:[{t:'שולם',f:()=>A.pay(id)}]),
+  {t:j.demand?'ביטול "נשלחה דרישה"':'נשלחה דרישה לתשלום',f:()=>commit('הדרישה לתשלום עודכנה',()=>{const y=job(id);y.demand=!y.demand;y.demandAt=y.demand?today():''})},
+  {t:'חשבון עסקה',f:()=>newInv(id)},{t:'הודעה',sub:db.tpl.map(t=>({t:t.name,f:()=>message(id,t.id)}))},
+  ...(j.deadline?[{t:'ליומן',f:()=>window.open(calUrl('דד ליין: '+(j.org||j.contact)+(j.req?' – '+j.req.split('\n')[0]:''),j.deadline),'_blank')}]:[]),
+  {t:'שכפול',f:()=>openJob(null,{org:j.org,contact:j.contact,req:j.req,price:j.price,notes:j.notes})},{sep:1},
+  {t:'בחירה של כמה',f:()=>selStart('job',id)},{t:'מחיקה',d:1,f:async()=>{if(await ask('למחוק את העבודה?',`<p>${title(j)}: ${what(j)}</p>`,'מחיקה',1))jobDel([id])}}]}
+ if(x.k==='task'){const t=task(id);if(!t)return[];return[{t:'פתיחה',f:()=>openTask(id)},{t:t.done?'החזרה לרשימה':'בוצעה',f:()=>commit(t.done?'המשימה חזרה לרשימה':'המשימה הושלמה',()=>{const y=task(id);y.done=!y.done;y.doneAt=y.done?today():''})},
+  ...(t.done?[]:[{t:'דחייה למחר',f:()=>taskPush([id],1)},{t:'דחייה לשבוע הבא',f:()=>taskPush([id],7)}]),...(t.due?[{t:'ליומן',f:()=>window.open(calUrl('משימה: '+t.title,t.due),'_blank')}]:[]),{sep:1},
+  {t:'בחירה של כמה',f:()=>selStart('task',id)},{t:'מחיקה',d:1,f:async()=>{if(await ask('למחוק את המשימה?',`<p>${esc(t.title)}</p>`,'מחיקה',1))commit('המשימה נמחקה',()=>db.tasks=db.tasks.filter(y=>y.id!==id))}}]}
+ if(x.k==='rc'){const r=db.receipts.find(y=>y.id===id);if(!r)return[];return[{t:'פתיחה',f:()=>openRc(id)},...(r.file?[{t:'פתיחת הקובץ',f:()=>A.rcopen(id)}]:[]),
+  {t:r.bank?'ביטול "הכסף בבנק"':'הכסף נכנס לבנק',f:()=>rcBank([id],!r.bank)},{sep:1},{t:'בחירה של כמה',f:()=>selStart('rc',id)},
+  {t:'מחיקה',d:1,f:async()=>{if(await ask('למחוק את הקבלה?','<p>גם הקובץ המצורף יימחק.</p>','מחיקה',1))rcDel([id])}}]}
+ if(x.k==='ex'){const e=db.expenses.find(y=>y.id===id);if(!e)return[];return[{t:'פתיחה',f:()=>openEx(id)},...(e.file?[{t:'פתיחת הקובץ',f:()=>exOpenFile(id)}]:[]),
+  {t:'קטגוריה',sub:db.excats.map(c=>({t:c,on:e.cat===c,f:()=>exCat([id],c)}))},{sep:1},{t:'בחירה של כמה',f:()=>selStart('ex',id)},
+  {t:'מחיקה',d:1,f:async()=>{if(await ask('למחוק את ההוצאה?','<p>גם הקובץ המצורף יימחק.</p>','מחיקה',1))exDel([id])}}]}
+ if(x.k==='org')return[{t:'כרטיס המוסד',f:()=>openOrg(id)},{t:'עבודה חדשה למוסד',f:()=>openJob(null,{org:id})}];
+ if(x.k==='inv')return[{t:'פתיחה',f:()=>A.invopen?.(id)}];
+ if(x.k==='day')return[{t:`עבודה חדשה עם דד ליין ב-${fmt(id)}`,f:()=>openJob(null,{deadline:id})},{t:`משימה חדשה ל-${fmt(id)}`,f:()=>openTask(null,id)},...(S.view==='cal'?[]:[{t:'מעבר ליומן',f:()=>{S.cal=id.slice(0,7);go('cal')}}])];
+ const sel=SELV[S.view];return[{t:'עבודה חדשה',f:()=>openJob()},{t:'משימה חדשה',f:()=>openTask()},{t:'צילום קבלה',f:()=>snapRc()},{t:'קבלה חדשה',f:()=>A.rcnew?.()},{t:'הוצאה חדשה',f:()=>openEx()},{t:'חשבון עסקה חדש',f:()=>A.inv?.()},...(sel?[{sep:1},{t:'בחירה של כמה',f:()=>selStart(sel)}]:[])]}
+let ctxEl=null;
+function ctxClose(){if(ctxEl){ctxEl.remove();ctxEl=null}}
+function ctxOpen(x,px,py){ctxClose();const items=ctxItems(x);if(!items.length)return;const el=document.createElement('div');el.className='ctx';el.setAttribute('role','menu');document.body.append(el);ctxEl=el;
+ const draw=(L,back)=>{el.innerHTML=(back?`<button type="button" role="menuitem" class="cb" data-i="back">‹ חזרה</button>`:'')+L.map((it,i)=>it.sep?'<hr>':`<button type="button" role="menuitem" data-i="${i}" class="${it.d?'cd':''}">${it.on?'<span class="on">✓</span>':''}${esc(it.t)}${it.sub?'<span class="ar">‹</span>':''}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;if(b.dataset.i==='back')return draw(items);const it=L[+b.dataset.i];if(it.sub)return draw(it.sub,1);ctxClose();it.f()};
+  const r=el.getBoundingClientRect(),W=innerWidth,H=innerHeight;let l=px-r.width,t=py;if(l<6)l=Math.min(px,W-r.width-6);if(t+r.height>H-6)t=Math.max(6,H-r.height-6);el.style.left=Math.max(6,l)+'px';el.style.top=t+'px';$('button',el)?.focus({preventScroll:true})};
+ draw(items)}
+let lpT=0,lpAt=0,lpXY=null,lpSkip=false;
+document.addEventListener('contextmenu',e=>{if(e.shiftKey)return;if(Date.now()-lpAt<900){e.preventDefault();return}const x=ctxTarget(e.target);if(!x)return;const s=getSelection();if(s&&String(s).trim()&&x.k==='empty')return;e.preventDefault();ctxOpen(x,e.clientX,e.clientY)});
+document.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const t=e.touches[0],x=ctxTarget(e.target);if(!x||x.k==='empty')return;lpXY=[t.clientX,t.clientY];clearTimeout(lpT);lpT=setTimeout(()=>{lpAt=Date.now();lpSkip=true;navigator.vibrate?.(15);ctxOpen(x,lpXY[0],lpXY[1])},550)},{passive:true});
+document.addEventListener('touchmove',e=>{if(!lpXY)return;const t=e.touches[0];if(Math.hypot(t.clientX-lpXY[0],t.clientY-lpXY[1])>10)clearTimeout(lpT)},{passive:true});
+document.addEventListener('touchend',()=>{clearTimeout(lpT);lpXY=null},{passive:true});
+document.addEventListener('click',e=>{if(lpSkip&&!e.target.closest('.ctx')){lpSkip=false;e.preventDefault();e.stopImmediatePropagation();return}lpSkip=false;if(ctxEl&&!e.target.closest('.ctx'))ctxClose()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ctxEl){ctxClose();e.stopPropagation()}},true);
+addEventListener('scroll',()=>ctxClose(),{passive:true});addEventListener('resize',()=>ctxClose());
+
+/* ---------- selecting several items together ---------- */
+const SELV={jobs:'job',collect:'job',offers:'job',archive:'job',tasks:'task',done:'task',receipts:'rc',expenses:'ex'};
+const SELA={job:['open'],task:['task'],rc:['rc'],ex:['ex']};
+function selStart(ty,id){S.sel={ty,ids:new Set(id?[id]:[])};render()}
+function selEnd(){S.sel=null;render()}
+const selEls=()=>S.sel?$$('main [data-act][data-id]').filter(b=>SELA[S.sel.ty].includes(b.dataset.act)&&!b.closest('dialog')):[];
+function jobDel(ids){commit(ids.length===1?'העבודה נמחקה':`${ids.length} עבודות נמחקו`,()=>{db.jobs=db.jobs.filter(x=>!ids.includes(x.id));db.tasks.forEach(t=>{if(ids.includes(t.job))t.job=''})})}
+function rcDel(ids){commit(ids.length===1?'הקבלה נמחקה':`${ids.length} קבלות נמחקו`,()=>{db.receipts.filter(x=>ids.includes(x.id)&&x.file).forEach(x=>db.trash.push(x.file));db.receipts=db.receipts.filter(x=>!ids.includes(x.id))})}
+function rcBank(ids,on){commit(on?(ids.length===1?'סומן שהכסף בבנק':`${ids.length} קבלות סומנו שהכסף בבנק`):'הסימון הוסר',()=>db.receipts.forEach(r=>{if(!ids.includes(r.id))return;r.bank=on;if(on&&!r.bankDate)r.bankDate=today();if(!on)r.bankDate=''}))}
+function taskPush(ids,n){commit(n===1?'נדחה למחר':'נדחה לשבוע הבא',()=>db.tasks.forEach(t=>{if(ids.includes(t.id))t.due=addD(today(),n)}))}
+function exCat(ids,c){commit('הקטגוריה עודכנה',()=>db.expenses.forEach(x=>{if(ids.includes(x.id))x.cat=c}))}
+function jobsStage(ids,to){commit(`${ids.length===1?'עבודה אחת עודכנה':ids.length+' עבודות עודכנו'}`,()=>ids.forEach(id=>{const j=job(id);if(!j)return;if(to==='@lost'){j.offer=role('offers','lost');j.offerAt=today()}else setStage(j,to)}))}
+function selBar(){let bar=$('#selbar');if(!S.sel||SELV[S.view]!==S.sel.ty){bar?.remove();document.body.classList.remove('selm');return}
+ if(!bar){bar=document.createElement('div');bar.id='selbar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','פעולות על הפריטים שנבחרו');document.body.append(bar)}document.body.classList.add('selm');
+ const n=S.sel.ids.size,ty=S.sel.ty,dis=n?'':'disabled',Bt=(k,t,c='')=>`<button type="button" class="btn s ${c}" data-sb="${k}" ${k==='all'||k==='end'?'':dis}>${t}</button>`;
+ const acts=ty==='job'?`<select data-sb="stage" aria-label="העברה לשלב" ${dis}><option value="">העברה לשלב…</option>${db.stages.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}<option value="@lost">${esc(db.offers.find(o=>o.role==='lost').name)}</option></select>${Bt('pay','שולם')}${Bt('demand','נשלחה דרישה')}`
+  :ty==='task'?`${Bt('done',S.view==='done'?'החזרה לרשימה':'בוצעו')}${S.view==='done'?'':Bt('t1','דחייה למחר')+Bt('t7','לשבוע הבא')}`
+  :ty==='rc'?Bt('bank','הכסף נכנס לבנק'):`<select data-sb="cat" aria-label="קטגוריה" ${dis}><option value="">קטגוריה…</option>${db.excats.map(c=>`<option>${esc(c)}</option>`).join('')}</select>`;
+ bar.innerHTML=`<b>${n?`נבחרו ${n}`:'בוחרים בלחיצה'}</b>${Bt('all','בחירת הכול')}${acts}${Bt('del','מחיקה','d')}<span class="gap"></span>${Bt('end','סיום')}`}
+async function selDo(k,v){const ids=[...S.sel.ids],ty=S.sel.ty,n=ids.length;
+ if(k==='end')return selEnd();
+ if(k==='all'){const all=selEls().map(b=>b.dataset.id);const every=all.every(i=>S.sel.ids.has(i));all.forEach(i=>every?S.sel.ids.delete(i):S.sel.ids.add(i));return render()}
+ if(!n)return;const clear=()=>{S.sel.ids.clear()};
+ if(k==='del'){const w={job:['עבודות','כל עבודה שתימחק תצא גם מהמשימות שקשורות אליה.'],task:['משימות',''],rc:['קבלות','גם הקבצים המצורפים יימחקו.'],ex:['הוצאות','גם הקבצים המצורפים יימחקו.']}[ty];
+  if(!await ask(`למחוק ${n} ${w[0]}?`,`<p>${w[1]||'אפשר לבטל מיד אחר כך עם "ביטול פעולה".'}</p>`,'מחיקה',1))return;clear();
+  if(ty==='job')jobDel(ids);else if(ty==='rc')rcDel(ids);else if(ty==='ex')exDel(ids);else commit(`${n} משימות נמחקו`,()=>db.tasks=db.tasks.filter(t=>!ids.includes(t.id)));return}
+ clear();
+ if(k==='stage'&&v)return jobsStage(ids,v);
+ if(k==='pay')return commit(`${n===1?'עבודה אחת סומנה':n+' עבודות סומנו'} כשולמו`,()=>ids.forEach(id=>{const j=job(id);if(!j||paid(j))return;const r=db.receipts.find(x=>x.job===id&&x.bankDate);if(r&&!j.balDate)j.balDate=r.bankDate;setStage(j,role('stages','paid'))}));
+ if(k==='demand')return commit('סומן שנשלחה דרישה לתשלום',()=>ids.forEach(id=>{const j=job(id);if(j&&!j.demand){j.demand=true;j.demandAt=today()}}));
+ if(k==='done'){const on=S.view!=='done';return commit(on?`${n} משימות הושלמו`:`${n} משימות חזרו לרשימה`,()=>ids.forEach(id=>{const t=task(id);if(t){t.done=on;t.doneAt=on?today():''}}))}
+ if(k==='t1'||k==='t7')return taskPush(ids,k==='t1'?1:7);
+ if(k==='bank')return rcBank(ids,true);
+ if(k==='cat'&&v)return exCat(ids,v)}
+document.addEventListener('click',e=>{const sb=e.target.closest('#selbar [data-sb]');if(sb&&sb.tagName==='BUTTON'){selDo(sb.dataset.sb);return}
+ if(e.target.closest('[data-act="selon"]')){e.preventDefault();e.stopImmediatePropagation();return selStart(SELV[S.view])}
+ if(!S.sel&&(e.ctrlKey||e.metaKey)){const b=e.target.closest('main [data-act][data-id]'),ty=b&&pickedType(b.dataset.act);if(ty&&SELV[S.view]===ty&&SELA[ty].includes(b.dataset.act)){e.preventDefault();e.stopImmediatePropagation();S.sel={ty,ids:new Set([b.dataset.id])};return render()}}
+ if(!S.sel||SELV[S.view]!==S.sel.ty||e.target.closest('dialog,#selbar,.ctx,header.top,.side,.hd,.btns'))return;
+ if(e.target.closest('input[type=checkbox],select,input[type=date]'))return;
+ let b=e.target.closest('main [data-act][data-id]');if(!b||!SELA[S.sel.ty].includes(b.dataset.act)){const r=e.target.closest('main tr,main .row,main .card');b=r&&[...$$('[data-act][data-id]',r)].find(x=>SELA[S.sel.ty].includes(x.dataset.act))}
+ if(!b)return;e.preventDefault();e.stopImmediatePropagation();const id=b.dataset.id;S.sel.ids.has(id)?S.sel.ids.delete(id):S.sel.ids.add(id);render()},true);
+document.addEventListener('change',e=>{const s=e.target.closest('#selbar select[data-sb]');if(!s||!s.value)return;selDo(s.dataset.sb,s.value)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sel&&!$('dialog[open]')){selEnd()}});
+{const r0=render;render=function(){r0();const v=SELV[S.view];if(S.sel&&S.sel.ty!==v)S.sel=null;
+  if(v){const h=$('main .hd h1');if(h&&!$('main [data-act="selon"]'))h.insertAdjacentHTML('afterend',`<button type="button" class="btn s selon" data-act="selon" aria-pressed="${!!S.sel}">${S.sel?'בוחרים…':'בחירה של כמה'}</button>`)}
+  if(S.sel){const E=selEls();E.forEach(b=>{const on=S.sel.ids.has(b.dataset.id),box=b.closest('tr,.row')||b;box.classList.add('pk');box.classList.toggle('picked',on);b.setAttribute('aria-pressed',on)})}
+  selBar()}}
+{const g0=go;go=function(v){if(S.sel&&SELV[v]!==S.sel.ty)S.sel=null;ctxClose();g0(v)}}
 /* ---------- Google Drive mode ---------- */
 const run=(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
 let info={},rev=0,dirty=false,busy=false,again=false,lastErr='',mirT;
@@ -1123,7 +1314,7 @@ V.admin=()=>{const a=S.adm;if(!S.admT||Date.now()-S.admT>4000)setTimeout(loadAdm
  return`<div class="hd"><h1>ניהול משתמשים</h1><p>כל משתמש רואה רק את הנתונים שלו. כאן מאשרים, חוסמים, מוסיפים מנהלים ומשנים מכסות.</p></div>
  <div class="two"><section class="panel"><h2>הרשמה</h2><label class="c"><input type="checkbox" data-ch="admopen" ${a.open?'checked':''}>כל מי שנכנס עם גוגל מתחיל לעבוד מיד, בלי אישור</label><p class="mut" style="margin-top:6px">כשזה כבוי, משתמש חדש ממתין עד שתאשר אותו כאן.</p><form class="li" id="admadd" style="margin-top:12px"><input name="e" type="email" dir="ltr" placeholder="name@gmail.com" aria-label="מייל של משתמש חדש"><button class="btn">אישור מראש</button></form></section>
  <section class="panel"><h2>מקום לקבצים</h2><div class="meter"><i style="width:${Math.min(100,pc)}%"></i></div><p style="margin-top:8px">${fmtB(a.total)} מתוך ${fmtB(a.max)} (${pc}%)</p><p class="mut" style="margin-top:4px">המקום משותף לכל המשתמשים. כשהוא מתמלא, אי אפשר להעלות קבצים חדשים.</p></section></div>
- <div class="tw"><table><thead><tr><th>משתמש</th><th>מצב</th><th>תפקיד</th><th>קבצים</th><th>מכסות</th><th>נכנס לאחרונה</th><th></th></tr></thead><tbody>${a.users.map(u=>`<tr><td><b>${esc(u.name||'—')}</b><br><small class="mut" dir="ltr">${esc(u.email)}</small>${u.email===a.owner?' <span class="tag g">מנהל ראשי</span>':''}</td><td>${sel(u,'status',[['active','פעיל'],['pending','ממתין'],['blocked','חסום']])}</td><td>${sel(u,'role',[['user','משתמש'],['admin','מנהל']])}</td><td>${u.files} (${fmtB(u.bytes)})</td><td>${qsel(u)}</td><td>${seenCell(u,a.now)}</td><td>${u.email===a.owner?'':B('admdel','מחיקה','s d',u.email)}</td></tr>`).join('')}</tbody></table></div>`};
+ <div class="tw"><table><thead><tr><th>משתמש</th><th>מצב</th><th>תפקיד</th><th>קבצים</th><th>מכסות</th><th>כניסות ושימוש</th><th></th></tr></thead><tbody>${a.users.map(u=>`<tr><td><b>${esc(u.name||'—')}</b><br><small class="mut" dir="ltr">${esc(u.email)}</small>${u.email===a.owner?' <span class="tag g">מנהל ראשי</span>':''}</td><td>${sel(u,'status',[['active','פעיל'],['pending','ממתין'],['blocked','חסום']])}</td><td>${sel(u,'role',[['user','משתמש'],['admin','מנהל']])}</td><td>${u.files} (${fmtB(u.bytes)})</td><td>${qsel(u)}</td><td>${actCell(u,a.now)}</td><td>${u.email===a.owner?'':B('admdel','מחיקה','s d',u.email)}</td></tr>`).join('')}</tbody></table></div>`};
 Object.assign(C,{admstatus:(id,e)=>admSet({email:id,status:e.value}),admrole:(id,e)=>admSet({email:id,role:e.value}),admqreads:(id,e)=>admSet({email:id,quota:{reads:e.value===''?null:+e.value}}),admqmb:(id,e)=>admSet({email:id,quota:{mb:e.value===''?null:+e.value}}),admopen:(_,e)=>POST('admin/settings',{open:e.checked}).then(loadAdm).then(()=>toast(e.checked?'ההרשמה פתוחה לכולם':'משתמשים חדשים ימתינו לאישור')).catch(x=>toast(x.message))});
 async function admSet(o){try{await POST('admin/user',o);await loadAdm();toast('נשמר')}catch(x){toast(x.message);loadAdm()}}
 Object.assign(A,{admdel:async id=>{if(await ask('למחוק את המשתמש?',`<p dir="ltr">${esc(id)}</p><p>כל העבודות, המשימות והקבצים שלו יימחקו לצמיתות, ואי אפשר לבטל את זה.</p>`,'מחיקה לצמיתות',1))admSet({email:id,remove:true})}});
@@ -1214,9 +1405,27 @@ const fbList=()=>{const it=S.fbl;if(!it)return'';const K={bug:'בעיה',idea:'�
 
 /* admin: last seen with time, and who is on the site right now */
 function seenCell(u,now){if(!u.seen)return'עוד לא נכנס';const d=new Date(u.seen),on=(now||Date.now())-u.seen<5*60e3,t=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');return`${on?'<span class="online">באתר עכשיו</span><br>':''}${fmt(iso(d))}<br><small class="mut">בשעה ${t}</small>`}
-setInterval(()=>{if(!document.hidden&&ME&&ME.email)API('me').catch(()=>{})},2*60e3);
+setInterval(()=>{if(!document.hidden&&ME&&ME.email)API('me').catch(()=>{})},2*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&typeof ME!=='undefined'&&ME&&ME.email)API('me').catch(()=>{})});
 /* what's new emails: opt in (new users are opted in by default) */
 let newsOn=null;
 async function newsBox(){const e=$('#newsc');if(!e)return;try{newsOn=(await API('news')).on;e.checked=newsOn;e.disabled=false}catch(x){}}
 document.addEventListener('change',async e=>{if(e.target.id!=='newsc')return;try{await POST('news',{on:e.target.checked});toast(e.target.checked?'נקבל אותך בעדכונים על חידושים':'לא יישלחו עדכונים על חידושים')}catch(x){toast(x.message);e.target.checked=!e.target.checked}});
+
+/* admin: when each user was on the site, and how much of the quota they use */
+const hhmm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const dur=ms=>{const m=Math.round(ms/60e3);if(m<1)return'פחות מדקה';if(m<60)return m+' דק׳';const h=Math.floor(m/60),r=m%60;return h+' שע׳'+(r?' ו־'+r+' דק׳':'')};
+const whenT=t=>`${fmt(iso(new Date(t)))} ${hhmm(t)}`;
+function actCell(u,now){const c=u.act;if(!c&&!u.seen)return'עוד לא נכנס';now=now||Date.now();const on=c?now-c.outAt<5*60e3:now-u.seen<5*60e3;
+ const lines=[on?'<span class="online">באתר עכשיו</span>':''];
+ if(c){lines.push(`<small>נכנס: ${whenT(c.inAt)}</small>`);if(!on)lines.push(`<small>יצא: ${whenT(c.outAt)}</small>`);lines.push(`<small class="mut">השבוע באתר: ${c.week?dur(c.week):'—'}</small>`);if(c.full)lines.push(`<small class="tag r">הגיע לגבול הקריאות ${c.full===1?'פעם אחת':c.full+' פעמים'} בחודש</small>`)}
+ else lines.push(`<small>${whenT(u.seen)}</small>`);
+ return lines.filter(Boolean).join('<br>')+`<br>${B('admhist','היסטוריה','s',u.email)}`}
+Object.assign(A,{admhist:async em=>{let r;try{r=await API('admin/activity?email='+encodeURIComponent(em))}catch(x){return toast(x.message)}
+ const day={},t30=r.now-30*864e5;for(const[s,e]of r.sessions){if(e<t30)continue;const k=iso(new Date(s));(day[k]=day[k]||[]).push([s,e])}
+ const ks=[...new Set([...Object.keys(day),...Object.keys(r.days).filter(k=>k>=iso(new Date(t30)))])].sort().reverse();
+ const lim=r.reads,tot=Object.values(day).flat().reduce((t,[s,e])=>t+(e-s),0);
+ const rows=ks.map(k=>{const ss=(day[k]||[]).sort((a,b)=>a[0]-b[0]),n=r.days[k]||0,full=lim>0&&n>=lim;
+  return`<tr><td>${fmt(k)}</td><td>${ss.map(([s,e])=>`${hhmm(s)} עד ${r.now-e<5*60e3?'עכשיו':hhmm(e)}`).join('<br>')||'—'}</td><td>${dur(ss.reduce((t,[s,e])=>t+(e-s),0))}</td><td>${n}${lim>0?' / '+lim:''}${full?' <span class="tag r">הגיע לגבול</span>':''}</td></tr>`}).join('');
+ const u=(S.adm&&S.adm.users||[]).find(x=>x.email===em)||{};
+ await ask('היסטוריית כניסות',`<p><b>${esc(u.name||'')}</b> <small class="mut" dir="ltr">${esc(em)}</small></p><p class="mut">30 הימים האחרונים. סה״כ באתר: ${dur(tot)}. מכסת קריאות ביום: ${lim===-1?'ללא הגבלה':lim}. אפשר לשנות את המכסה בשורה של המשתמש בטבלה.</p>${rows?`<div class="tw" style="max-height:55vh;overflow:auto"><table><thead><tr><th>יום</th><th>משעה עד שעה</th><th>זמן באתר</th><th>מסמכים שנקראו</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p>אין עדיין כניסות מתועדות.</p>'}<p class="mut" style="margin-top:8px">היסטוריה נשמרת 90 יום ונמחקת לבד. רק אתה רואה אותה.</p>`,'הבנתי')}});
 </script></body></html>
