@@ -416,7 +416,7 @@ body.land{display:block;background:#f3f4f1;color:#1d1d1b;font:17px/1.6 "IBM Plex
 <nav class="side" aria-label="ניווט"><div class="brand">ניהול עבודות<small>ומשימות</small></div><div id="nav" style="display:contents"></div></nav>
 <div class="wrap"><header class="top"><button class="btn p" data-act="addmenu">+ חדש</button><div class="srch"><input id="gs" type="search" placeholder="חיפוש בכל המערכת (Ctrl+K)" aria-label="חיפוש בכל המערכת" autocomplete="off"><div class="res" hidden></div></div><span class="gap"></span><span id="sync" class="sync" hidden></span><button class="btn bell" id="bell" data-act="bell" aria-label="התראות"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg><i hidden></i></button><button class="btn" id="undo" data-act="undo">ביטול פעולה</button></header><main></main></div>
 <div id="toast" class="toast" role="status" hidden></div><input type="file" id="file" hidden><input type="file" id="files" multiple accept=".pdf,image/png,image/jpeg,image/webp,image/gif" hidden><img id="pr" alt="">
-<script>window.NIHUL_BUILD='1798532375';window.NIHUL_WEB=true;(()=>{const mk=(ok,no)=>new Proxy({},{get:(_,k)=>k==='withSuccessHandler'?f=>mk(f,no):k==='withFailureHandler'?f=>mk(ok,f):(...a)=>{window.__webcall(k,a).then(r=>ok&&ok(r),e=>no&&no(e))}});window.google={script:{run:mk()}}})()</script><script>'use strict';
+<script>window.NIHUL_BUILD='1798533017';window.NIHUL_WEB=true;(()=>{const mk=(ok,no)=>new Proxy({},{get:(_,k)=>k==='withSuccessHandler'?f=>mk(f,no):k==='withFailureHandler'?f=>mk(ok,f):(...a)=>{window.__webcall(k,a).then(r=>ok&&ok(r),e=>no&&no(e))}});window.google={script:{run:mk()}}})()</script><script>'use strict';
 const WEB=!!window.NIHUL_WEB;
 const G=typeof google==='object'&&!!(google&&google.script&&google.script.run);
 const KEY='nihul-avodot-v1';
@@ -459,7 +459,9 @@ const TPL=()=>[
  {id:'invoice',name:'צירוף חשבון עסקה',text:'שלום {איש קשר},\nמצורף חשבון עסקה עבור {מוסד}: {עבודה}.\nסכום לתשלום: {יתרה}.\nפרטי ההעברה מופיעים בחשבון. קבלה תישלח מיד עם קבלת התשלום.\nתודה רבה!'},
  {id:'remind',name:'תזכורת תשלום',text:'שלום {איש קשר},\nתזכורת קטנה לגבי היתרה על {עבודה} עבור {מוסד}, בסך {יתרה}.\nאם התשלום כבר בוצע, אפשר להתעלם מההודעה.\nתודה!'},
  {id:'offer',name:'מעקב אחרי הצעת מחיר',text:'שלום {איש קשר},\nבהמשך להצעת המחיר ששלחתי עבור {מוסד} ({עבודה}, {מחיר}): האם תרצו להתקדם?\nאשמח לענות על כל שאלה.'},
- {id:'ready',name:'העבודה מוכנה',text:'שלום {איש קשר},\nהעבודה עבור {מוסד} מוכנה: {עבודה}.\nאשמח לשמוע אם הכול לשביעות רצונכם.'}];
+ {id:'ready',name:'העבודה מוכנה',text:'שלום {איש קשר},\nהעבודה עבור {מוסד} מוכנה: {עבודה}.\nאשמח לשמוע אם הכול לשביעות רצונכם.'},
+ {id:'status',name:'עדכון על שלב העבודה',text:'שלום {איש קשר},\nעדכון לגבי {עבודה} עבור {מוסד}: העבודה נמצאת עכשיו בשלב "{שלב}".\nאעדכן כשיהיה חדש.\nתודה!'},
+ {id:'thanks',name:'תודה על התשלום',text:'שלום {איש קשר},\nהתשלום עבור {עבודה} התקבל. תודה רבה!\nקבלה תישלח אליכם בהקדם.\nשמחתי לעבוד איתכם.'}];
 const num=v=>{if(v===''||v==null)return null;const n=typeof v==='number'?v:parseFloat(String(v).replace(/[^\d.\-]/g,''));return isFinite(n)?n:null};
 const str=v=>v==null?'':String(v);
 const blank=()=>({v:1,jobs:[],tasks:[],orgs:[],receipts:[],invoices:[],expenses:[],excats:EXCATS(),trash:[],biz:mkBiz({}),offers:OFFERS(),stages:STAGES(),tpl:TPL(),set:{theme:'light',lastBackup:'',changed:false,rem:{daily:false,weekly:false,monthly:false,cal:false,hour:7},mail:{daily:true,weekly:true,monthly:true,hour:7},restDays:[],cm:{from:'biz',style:'pro'}}});
@@ -523,7 +525,7 @@ function alerts(){const A=[],t=today();const add=(j,txt,act,lab)=>A.push({j,txt,
      if(offer(j)?.role==='approved'&&!j.deadline)add(j,'ההצעה אושרה ואין דד ליין','open','קביעת תאריך')}});
   return A}
 function payments(){const P=[];db.jobs.forEach(j=>{if(j.advSum)P.push({j,sum:j.advSum,date:j.advDate,k:'מקדמה'});if(paid(j)&&gross(j)>0)P.push({j,sum:gross(j),date:j.balDate,k:'יתרה'})});return P}
-function fillTpl(t,j){const m={'איש קשר':j.contact,'מוסד':j.org,'עבודה':j.req.split('\n')[0]||'העבודה','יתרה':moneyT(rem(j)),'מחיר':moneyT(j.price),'דד ליין':fmt(j.deadline)};
+function fillTpl(t,j){const m={'שלב':stage(j)?.name||'','איש קשר':j.contact,'מוסד':j.org,'עבודה':j.req.split('\n')[0]||'העבודה','יתרה':moneyT(rem(j)),'מחיר':moneyT(j.price),'דד ליין':fmt(j.deadline)};
   return t.replace(/\{([^}]+)\}/g,(a,k)=>k in m?str(m[k]):a).replace(/ +,/g,',').replace(/\(([^()]*), \)/g,'($1)')}
 function sample(){const t=today(),wk=d=>{while(d&&rest(d))d=addD(d,1);return d},J=(o)=>db.jobs.push(mkJob({...o,deadline:wk(o.deadline),sample:true})),s=i=>db.stages[i]?.id||'',of=r=>db.offers.find(o=>o.role===r).id;
  const un=role('stages','unpaid'),pd=role('stages','paid');
@@ -673,7 +675,7 @@ function render(){document.documentElement.dataset.theme=db.set.theme;if(!V[S.vi
   $('#undo').disabled=!undo.length;bnav();bellUp();if(G)status()}
 let navPush=false;addEventListener('popstate',()=>{const h=location.hash.match(/^#([a-z]+)$/);if(h&&V[h[1]]&&h[1]!==S.view){S.view=h[1];render();scrollTo(0,0)}});
 function go(v){navPush=v!==S.view;S.view=v;S.q='';S.rcf='';S.stage='';S.offer='';S.sort=null;render();scrollTo(0,0)}
-let tt;function toast(m,u,url){clearTimeout(tt);const e=$('#toast');e.innerHTML=`<span>${esc(m)}</span>${u?'<button data-act="undo">ביטול</button>':''}${url?`<button data-url="${esc(url)}">פתיחה</button>`:''}`;e.hidden=false;tt=setTimeout(()=>e.hidden=true,u||url?9000:4000)}
+let tt,tAct=null;function toast(m,u,url,act){clearTimeout(tt);tAct=act||null;const e=$('#toast');e.innerHTML=`<span>${esc(m)}</span>${act?`<button data-act="tact">${esc(act.t)}</button>`:''}${u?'<button data-act="undo">ביטול</button>':''}${url?`<button data-url="${esc(url)}">פתיחה</button>`:''}`;e.hidden=false;tt=setTimeout(()=>e.hidden=true,act?14000:u||url?9000:4000)}
 const calUrl=(text,d)=>'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(text)+'&dates='+d.replace(/-/g,'')+'/'+addD(d,1).replace(/-/g,'')+'&details='+encodeURIComponent('ניהול עבודות');
 /* ---------- dialogs ---------- */
 function dlg(cls,html){const d=document.createElement('dialog');d.className=cls;d.innerHTML=html;document.body.append(d);d.addEventListener('close',()=>d.remove());d.addEventListener('cancel',e=>{if(e.target!==d)return;e.preventDefault();d.tryClose()});d.tryClose=()=>d.close();const outR=e=>{if(e.target!==d)return false;const r=d.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};let down=false,selAt=0;d.addEventListener('change',e=>{if(e.target.tagName==='SELECT')selAt=Date.now()});d.addEventListener('mousedown',e=>{down=outR(e)&&Date.now()-selAt>600});d.addEventListener('click',e=>{if(down&&outR(e)&&Date.now()-selAt>600)d.tryClose();down=false});d.showModal();return d}
@@ -699,9 +701,9 @@ function openJob(id,pre){const ex=id&&job(id),j=ex||mkJob({inquiry:today(),offer
   f.addEventListener('input',live);live();guard(d,f);
   f.addEventListener('submit',e=>{e.preventDefault();const o=formObj(f);if(!o.org.trim()&&!o.contact.trim()&&!o.req.trim()){$('[data-err]',d).textContent='צריך למלא מוסד, איש קשר או תיאור';f.org.focus();return}
     const bad=$$('input[type=number],input[type=date]',f).find(i=>!i.validity.valid);if(bad){$('[data-err]',d).textContent='יש ערך לא תקין';bad.focus();return}
-    d.close();commit(ex?'העבודה נשמרה':'העבודה נוספה',()=>{let x=ex?job(id):j;if(!ex)db.jobs.push(x);const prev={...x},nx=mkJob({...x,...o,stage:prev.stage});
+    const st0=ex?ex.stage:null,of0=ex?ex.offer:null;d.close();commit(ex?'העבודה נשמרה':'העבודה נוספה',()=>{let x=ex?job(id):j;if(!ex)db.jobs.push(x);const prev={...x},nx=mkJob({...x,...o,stage:prev.stage});
       if(!ex||nx.offer!==prev.offer)nx.offerAt=today();if(!ex&&pre?.keep!==1&&nx.inquiry)nx.offerAt=nx.inquiry;if(nx.demand&&!prev.demand)nx.demandAt=today();if(!nx.demand)nx.demandAt='';if(nx.balDate!==prev.balDate)nx.balAuto=false;
-      Object.assign(x,nx);if(!ex)x.stage='';if(x.stage!==o.stage){const keep=x.offer,ch=x.offer!==prev.offer;setStage(x,o.stage);if(ch&&ex)x.offer=keep}})});
+      Object.assign(x,nx);if(!ex)x.stage='';if(x.stage!==o.stage){const keep=x.offer,ch=x.offer!==prev.offer;setStage(x,o.stage);if(ch&&ex)x.offer=keep}});if(ex&&(job(id).stage!==st0||job(id).offer!==of0))msgOffer(id,'העבודה נשמרה')});
   d.addEventListener('click',async e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(e.target.closest('[data-x]'))return d.tryClose();if(!k)return;
     if(k==='cal')return window.open(calUrl('דד ליין: '+(j.org||j.contact)+(j.req?' – '+j.req.split('\n')[0]:''),j.deadline),'_blank');
     if(k==='del'&&await ask('למחוק את העבודה?',`<p>${title(j)}: ${what(j)}</p>`,'מחיקה',1)){d.close();commit('העבודה נמחקה',()=>{db.jobs=db.jobs.filter(x=>x.id!==id);db.tasks.forEach(t=>{if(t.job===id)t.job=''})})}
@@ -736,11 +738,12 @@ function dl(blob,name){const a=document.createElement('a');a.href=URL.createObje
 const pick=(acc,fn)=>{const i=$('#file');i.accept=acc;i.value='';i.onchange=()=>i.files[0]&&fn(i.files[0]);i.click()};
 const A={
  new:()=>openJob(),newtask:()=>openTask(),open:id=>openJob(id),task:id=>openTask(id),taskon:d=>openTask(null,d),org:openOrg,undo:()=>doUndo(),
+ tact:()=>{const a=tAct;$('#toast').hidden=true;tAct=null;a&&a.f()},
  allal:()=>{S.allAlerts=!S.allAlerts;render()},mode:m=>{S.mode=m;render()},
  sort:k=>{S.sort=S.sort?.[0]===k?(S.sort[1]>0?[k,-1]:null):[k,1];render()},
  day:d=>{S.cal=d.slice(0,7);go('cal')},calt:()=>{S.cal=today().slice(0,7);render()},
  calp:()=>{S.cal=addD(S.cal+'-01',-1).slice(0,7);render()},caln:()=>{S.cal=addD(S.cal+'-28',5).slice(0,7);render()},
- pay:id=>commit('העבודה סומנה כשולמה ועברה לארכיון',()=>{const j=job(id),r=db.receipts.find(x=>x.job===id&&x.bankDate);if(r&&!j.balDate)j.balDate=r.bankDate;setStage(j,role('stages','paid'))}),
+ pay:id=>{commit('העבודה סומנה כשולמה ועברה לארכיון',()=>{const j=job(id),r=db.receipts.find(x=>x.job===id&&x.bankDate);if(r&&!j.balDate)j.balDate=r.bankDate;setStage(j,role('stages','paid'))});msgOffer(id,'העבודה סומנה כשולמה ועברה לארכיון')},
  receipt:id=>commit('סומן שנשלחה קבלה',()=>job(id).receipt=true),
  theme:t=>{db.set.theme=t;save();render()},
  sample:()=>commit('נטענו נתוני דוגמה',sample),
@@ -758,13 +761,15 @@ const A={
  ldel:(id,e)=>{const k=e.dataset.l,n=db.jobs.filter(j=>j[k==='stages'?'stage':'offer']===id).length;if(n)return toast(`אי אפשר למחוק: ${n===1?'עבודה אחת משתמשת':n+' עבודות משתמשות'} באפשרות הזו`);commit('האפשרות נמחקה',()=>db[k]=db[k].filter(x=>x.id!==id))}};
 const C={
  tdone:(id,e)=>commit(e.checked?'המשימה הושלמה':'המשימה חזרה לרשימה',()=>{const t=task(id);t.done=e.checked;t.doneAt=e.checked?today():''}),
- stage:(id,e)=>move(id,e.value),offer:(id,e)=>commit('מצב ההצעה עודכן',()=>{const j=job(id);j.offer=e.value;j.offerAt=today()}),
+ stage:(id,e)=>move(id,e.value),offer:(id,e)=>{commit('מצב ההצעה עודכן',()=>{const j=job(id);j.offer=e.value;j.offerAt=today()});if(offer(job(id))?.role==='sent')toast('מצב ההצעה עודכן',true,null,{t:'מעקב אחרי ההצעה',f:()=>message(id,'offer')})},
  demand:(id,e)=>commit('הדרישה לתשלום עודכנה',()=>{const j=job(id);j.demand=e.checked;j.demandAt=e.checked?today():''}),receipt:(id,e)=>commit('הקבלה עודכנה',()=>job(id).receipt=e.checked),
  fstage:(_,e)=>{S.stage=e.value;render()},foffer:(_,e)=>{S.offer=e.value;render()},year:(_,e)=>{S.year=+e.value;render()},
  lname:(id,e)=>{const v=e.value.trim();if(!v)return render();commit('השם עודכן',()=>db[e.dataset.l].find(x=>x.id===id).name=v)},
  tpl:(id,e)=>commit('הנוסח נשמר',()=>db.tpl.find(t=>t.id===id).text=e.value)};
 const PL={active:'העבודה חזרה לעבודות הפעילות',collect:'העבודה עברה ל"הסתיים ולא שולם"',archive:'העבודה עברה לארכיון',offers:'העבודה עברה להצעות שלא נסגרו'};
-function move(id,to){const j=job(id);if(!j)return;const a=place(j),c={...j},run=x=>{if(to==='@lost'){x.offer=role('offers','lost');x.offerAt=today()}else setStage(x,to[0]==='@'?role('stages',to.slice(1)):to)};run(c);if(c.stage===j.stage&&c.offer===j.offer)return;const b=place(c);commit(a===b?`השלב עודכן: ${stage(c)?.name||'חסר שלב'}`:PL[b],()=>run(job(id)))}
+function move(id,to){const j=job(id);if(!j)return;const a=place(j),c={...j},run=x=>{if(to==='@lost'){x.offer=role('offers','lost');x.offerAt=today()}else setStage(x,to[0]==='@'?role('stages',to.slice(1)):to)};run(c);if(c.stage===j.stage&&c.offer===j.offer)return;const b=place(c),msg=a===b?`השלב עודכן: ${stage(c)?.name||'חסר שלב'}`:PL[b];commit(msg,()=>run(job(id)));msgOffer(id,msg)}
+function tplFor(j){const r=stage(j)?.role,p=place(j);if(r==='paid')return'thanks';if(r==='unpaid')return j.demand?'remind':'demand';if(p==='offers')return'offer';if(offer(j)?.role==='sent')return'offer';return'status'}
+function msgOffer(id,m){const j=job(id);if(!j||place(j)==='offers'&&offer(j)?.role==='lost')return;if(!j.contact&&!j.org)return;toast(m,true,null,{t:'הודעה ללקוח',f:()=>message(id,tplFor(job(id)))})}
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const ux=e.target.closest('[data-url]');if(ux){window.open(ux.dataset.url,'_blank');return}if(!e.target.closest('.srch'))$('.res').hidden=true;const g=e.target.closest('[data-go]');if(g)return go(g.dataset.go);const b=e.target.closest('[data-act]');if(!b||b.closest('dialog'))return;$('.res').hidden=true;const[a,x]=b.dataset.act.split(':');if(a==='msg')return message(b.dataset.id,x);A[a]?.(b.dataset.id,b)});
 document.addEventListener('change',e=>{const k=e.target.dataset?.ch;if(k)C[k](e.target.dataset.id,e.target)});
@@ -825,6 +830,7 @@ const FN=()=>[...NAV.filter(Boolean).map(([k,t])=>({t,s:'מסך',k:t,f:()=>go(k)
  {t:'הוצאה חדשה',s:'פעולה',k:'הוצאות חשבונית ספק קנייה הוספה',f:()=>openEx()},
  {t:'צילום חשבונית הוצאה',s:'פעולה',k:'מצלמה סריקה הוצאות ספק',f:()=>A.exsnap()},
  {t:'בחירה של כמה',s:'פעולה',k:'סימון כמה מרובה בחירה ביחד כולם',f:()=>{const v=SELV[S.view]?S.view:'collect';if(S.view!==v)go(v);selStart(SELV[v])}},
+ {t:'שליחת הודעה ללקוח',s:'פעולה',k:'הודעה וואטסאפ מייל דרישת תשלום תזכורת עדכון לקוח שליחה',f:()=>pickJobMsg()},
  {t:'שיתוף לרואה החשבון',s:'הכנסות',k:'רואה חשבון רו"ח שיתוף שליחה דוח קבלות חודש',f:secGo('income','דוח חודשי')},
  {t:'מחיקת כל הנתונים',s:'הגדרות וגיבוי',k:'מחיקה איפוס',f:secGo('settings','מחיקת הכול')}];
 /* everything else on the site: headings, buttons and help topics, read from the screens themselves */
@@ -844,6 +850,10 @@ function fnFind(q){q=fnNorm(q);if(q.length<2)return[];const L=ALLFN().map((f,i)=
  const sc=f=>{const t=fnNorm(f.t),k=fnNorm(f.k+' '+f.s);if(t.includes(q))return 3;if(ws.length&&ws.every(w=>t.includes(w)))return 2;if(k.includes(q)||ws.length&&ws.every(w=>(t+' '+k).includes(w)))return 1;return 0};
  return L.map(f=>({...f,sc:sc(f)})).filter(f=>f.sc).sort((a,b)=>b.sc-a.sc).slice(0,8)}
 A.fn=id=>{const f=ALLFN()[+id];if(f){$('#gs').value='';$('.res').hidden=true;f.f()}};
+
+function pickJobMsg(){const L=[...inP('collect'),...inP('active').sort(byDue),...inP('archive').slice(-5)];if(!L.length)return toast('אין עדיין עבודות');
+ const d=dlg('pop addm',`${head('הודעה ללקוח: על איזו עבודה?')}<div class="bd addl">${L.slice(0,30).map(j=>`<button type="button" data-j="${esc(j.id)}"><b>${title(j)}</b><small>${what(j)} · ${esc(stage(j)?.name||'')}</small></button>`).join('')}</div>`);
+ d.addEventListener('click',e=>{if(e.target.closest('[data-x]'))return d.close();const b=e.target.closest('[data-j]');if(!b)return;d.close();message(b.dataset.j,tplFor(job(b.dataset.j)))})}
 /* מעברים: מסך חדש מונח כמו דף, מספרים שרצים לערך החדש, חותמת בשינוי שלב, ועמוד כניסה שמודפס */
 const MO=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 let moView=null;const moNums={};
