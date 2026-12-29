@@ -55,7 +55,7 @@ async function session(req, env) {
   if (!(o.x > Date.now())) return null;
   const u = await env.DB.prepare("SELECT * FROM users WHERE email=?").bind(o.e).first();
   if (!u) return null;
-  if (u.seen < Date.now() - 36e5) await env.DB.prepare("UPDATE users SET seen=? WHERE email=?").bind(Date.now(), u.email).run();
+  if (u.seen < Date.now() - 12e4) await env.DB.prepare("UPDATE users SET seen=? WHERE email=?").bind(Date.now(), u.email).run();
   return u;
 }
 async function setSession(env, email) {
@@ -85,7 +85,7 @@ async function api(req, env, url) {
     let u = await env.DB.prepare("SELECT * FROM users WHERE email=?").bind(g.email).first();
     if (!u) {
       const own = g.email === owner(env), open = await setting(env, "open") === "1";
-      await env.DB.prepare("INSERT INTO users (email,name,status,role,created,seen) VALUES (?,?,?,?,?,?)").bind(g.email, g.name, own || open ? "active" : "pending", own ? "admin" : "user", Date.now(), Date.now()).run();
+      await env.DB.prepare("INSERT INTO users (email,name,status,role,created,seen) VALUES (?,?,?,?,?,?)").bind(g.email, g.name, own || open ? "active" : "pending", own ? "admin" : "user", Date.now(), Date.now()).run(); await sput(env, "nw:" + g.email, "1");
     } else if (u.name !== g.name) await env.DB.prepare("UPDATE users SET name=? WHERE email=?").bind(g.name, g.email).run();
     const h = new Headers({ "content-type": "application/json", "cache-control": "no-store" });
     h.append("set-cookie", await setSession(env, g.email)); h.append("set-cookie", "gn=; Path=/api; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
@@ -174,6 +174,41 @@ async function api(req, env, url) {
     await sput(env, rk, String(n + 1), 2 * 86400);
     return json({ sent: await pushAll(env, E, { t: "ניהול עבודות", b: "ההתראות עובדות. כך תיראה התזכורת של הבוקר.", u: "/", tag: "test" }) });
   }
+  if (p === "feedback" && m === "POST") {
+    const b = await body(req, 3000000), kind = b.kind === "idea" ? "idea" : "bug", text = String(b.text || "").trim().slice(0, 3000), view = String(b.view || "").replace(/[^a-z]/g, "").slice(0, 20);
+    if (text.length < 3) fail(400, "צריך לכתוב כמה מילים.");
+    const day = new Date().toISOString().slice(0, 10), rk = "fq:" + E + ":" + day, n = +(await sget(env, rk) || 0);
+    if (n >= 5) fail(429, "נשלחו היום מספיק פניות. אפשר לשלוח עוד מחר.");
+    await sput(env, rk, String(n + 1), 2 * 86400);
+    const u = await env.DB.prepare("SELECT name FROM users WHERE email=?").bind(E).first(), name = (u && u.name) || E, ts = Date.now(), fid = ts + ":" + rnd(4);
+    const att = [], keys = [];
+    for (const [i, im] of (Array.isArray(b.imgs) ? b.imgs : []).slice(0, 3).entries()) {
+      const d = String(im || ""); if (!/^[A-Za-z0-9+/=]+$/.test(d) || d.length > 900000) continue;
+      const bin = unb64u(d); if (!(bin[0] === 0xff && bin[1] === 0xd8)) continue;
+      const k = "fbi:" + fid + ":" + i; await env.FILES.put(k, bin, { expirationTtl: 400 * 86400 }); keys.push(k);
+      att.push({ n: `screenshot-${i + 1}.jpg`, mime: "image/jpeg", b64: d });
+    }
+    await sput(env, "fb:" + fid, { t: ts, e: E, n: name, k: kind, v: view, x: text, i: keys }, 400 * 86400);
+    const title = (kind === "idea" ? "הצעה לשיפור" : "דיווח על בעיה") + " מ" + name;
+    const msg = { t: title, att, foot: "הפנייה נשלחה מטופס \"דיווח או הצעה\" באתר. אפשר להשיב ישירות למייל הזה כדי לענות לפונה.", r: E, s: [{ h: "", L: ["מאת: " + name + " (" + E + ")", view ? "מסך: " + view : "", ...text.split(/\n+/).slice(0, 14)].filter(Boolean) }] };
+    let sent = false; const own = owner(env);
+    try { if (own) sent = await (await sget(env, "gm:" + own) ? mailSend(env, own, msg) : (env.MAIL_RELAY_URL && env.MAIL_RELAY_KEY) ? relaySend(env, own, msg) : false) } catch (e) { console.error(e) }
+    try { if (own) await pushAll(env, own, { t: title, b: text.slice(0, 120), u: "/#admin", tag: "fb" }) } catch (e) {}
+    return json({ ok: true, sent });
+  }
+  if (p.startsWith("admin/fbimg/") && m === "GET") {
+    if (!isAdmin(env, u)) fail(403, "רק מנהל יכול לעשות את זה.");
+    const k = decodeURIComponent(p.slice(12)); if (!/^fbi:[\d:a-zA-Z_-]+$/.test(k)) fail(404, "לא נמצא.");
+    const v = await env.FILES.get(k, "arrayBuffer"); if (!v) fail(404, "התמונה כבר לא שמורה.");
+    return new Response(v, { headers: { ...SEC, "content-type": "image/jpeg", "cache-control": "private, max-age=86400" } });
+  }
+  if (p === "admin/feedback" && m === "GET") {
+    if (!isAdmin(env, u)) fail(403, "רק מנהל יכול לעשות את זה.");
+    const rows = (await (await sdb(env)).prepare("SELECT v FROM kv2 WHERE k LIKE 'fb:%' ORDER BY k DESC LIMIT 100").all()).results || [];
+    return json({ items: rows.map(r => { try { return JSON.parse(r.v) } catch { return null } }).filter(Boolean) });
+  }
+  if (p === "news" && m === "GET") return json({ on: !!(await sget(env, "nw:" + E)) });
+  if (p === "news" && m === "POST") { const b = await body(req, 200); if (b.on) await sput(env, "nw:" + E, "1"); else await sdel(env, "nw:" + E); return json({ ok: true }) }
   if (p === "mail" && m === "GET") return json({ ready: !!env.GOOGLE_CLIENT_SECRET, on: !!(await sget(env, "gm:" + E)), relay: !!(env.MAIL_RELAY_URL && env.MAIL_RELAY_KEY), site: !!(await sget(env, "ms:" + E)) });
   if (p === "mail/site" && m === "POST") {
     if (!(env.MAIL_RELAY_URL && env.MAIL_RELAY_KEY)) fail(503, "שליחת מיילים מהאתר עוד לא הופעלה.");
@@ -234,7 +269,7 @@ async function api(req, env, url) {
         else if (x.k.endsWith(":" + day)) used[x.k.slice(3, -11)] = +x.v;
       }
       for (const x of r.results) { x.q = qs[x.email] || {}; x.readsToday = used[x.email] || 0 }
-      return json({ users: r.results, owner: owner(env), open: await setting(env, "open") === "1", total: tot, max: MAXTOTAL, def: { reads: READS_PER_DAY, mb: STORE_PER_USER / 1048576 } });
+      return json({ now: Date.now(), users: r.results, owner: owner(env), open: await setting(env, "open") === "1", total: tot, max: MAXTOTAL, def: { reads: READS_PER_DAY, mb: STORE_PER_USER / 1048576 } });
     }
     if (q === "user" && m === "POST") {
       const b = await body(req), em = String(b.email || "").toLowerCase();
@@ -252,7 +287,7 @@ async function api(req, env, url) {
       if (b.remove) {
         const fs = await env.DB.prepare("SELECT id FROM files WHERE email=?").bind(em).all();
         for (const f of fs.results) await env.FILES.delete(f.id);
-        await sdel(env, "q:" + em); await sdel(env, "gm:" + em); await sdel(env, "mp:" + em); await sdel(env, "ms:" + em);
+        await sdel(env, "q:" + em); await sdel(env, "gm:" + em); await sdel(env, "mp:" + em); await sdel(env, "ms:" + em); await sdel(env, "nw:" + em);
         await env.DB.batch([env.DB.prepare("DELETE FROM files WHERE email=?").bind(em), env.DB.prepare("DELETE FROM data WHERE email=?").bind(em), env.DB.prepare("DELETE FROM users WHERE email=?").bind(em)]);
       }
       return json({ ok: true });
@@ -408,14 +443,14 @@ async function gmailCallback(req, env, url) {
 const hEsc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 function mailHtml(m, origin, site) {
   const sec = (m.s || []).map(x => `${x.h ? `<h2 style="font-size:16px;margin:22px 0 8px;padding-top:10px;border-top:2px solid #1d1d1b">${hEsc(x.h)}</h2>` : ""}${x.L.map(l => `<p style="margin:0 0 8px;font-size:15px;line-height:1.5">${hEsc(l)}</p>`).join("")}`).join("");
-  return `<!doctype html><html lang="he" dir="rtl"><body style="margin:0;background:#f3f4f1"><div dir="rtl" style="font-family:Arial,sans-serif;color:#1d1d1b;max-width:560px;margin:0 auto;padding:0 0 24px;text-align:right"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse"><tr><td height="6" style="background:#1d1d1b;font-size:0;line-height:0">&nbsp;</td><td height="6" style="background:#f5d800;font-size:0;line-height:0">&nbsp;</td><td height="6" style="background:#d4006f;font-size:0;line-height:0">&nbsp;</td><td height="6" style="background:#0093d3;font-size:0;line-height:0">&nbsp;</td></tr></table><div style="background:#fff;border:1px solid #d8d8d2;border-top:0;padding:20px 22px"><div style="font-size:13px;color:#666">ניהול עבודות</div><h1 style="font-size:20px;margin:4px 0 6px">${hEsc(m.t)}</h1>${sec}<p style="margin:22px 0 0"><a href="${origin}/" style="display:inline-block;background:#1d1d1b;color:#fff;text-decoration:none;padding:10px 18px;font-size:15px">כניסה למערכת</a></p></div><p style="font-size:12px;color:#777;padding:10px 22px">${site ? "המייל נשלח מאתר ניהול עבודות, כי ביקשת תזכורות במייל." : "המייל נשלח מהתיבה שלך אל עצמך, כי ביקשת תזכורות במייל."} לכיבוי: באתר, הגדרות וגיבוי, תזכורות במייל.</p></div></body></html>`;
+  return `<!doctype html><html lang="he" dir="rtl"><body style="margin:0;background:#f3f4f1"><div dir="rtl" style="font-family:Arial,sans-serif;color:#1d1d1b;max-width:560px;margin:0 auto;padding:0 0 24px;text-align:right"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse"><tr><td height="6" style="background:#1d1d1b;font-size:0;line-height:0">&nbsp;</td><td height="6" style="background:#f5d800;font-size:0;line-height:0">&nbsp;</td><td height="6" style="background:#d4006f;font-size:0;line-height:0">&nbsp;</td><td height="6" style="background:#0093d3;font-size:0;line-height:0">&nbsp;</td></tr></table><div style="background:#fff;border:1px solid #d8d8d2;border-top:0;padding:20px 22px"><div style="font-size:13px;color:#666">ניהול עבודות</div><h1 style="font-size:20px;margin:4px 0 6px">${hEsc(m.t)}</h1>${sec}<p style="margin:22px 0 0"><a href="${origin}/" style="display:inline-block;background:#1d1d1b;color:#fff;text-decoration:none;padding:10px 18px;font-size:15px">כניסה למערכת</a></p></div><p style="font-size:12px;color:#777;padding:10px 22px">${m.foot ? hEsc(m.foot) : (site ? "המייל נשלח מאתר ניהול עבודות, כי ביקשת תזכורות במייל." : "המייל נשלח מהתיבה שלך אל עצמך, כי ביקשת תזכורות במייל.") + " לכיבוי: באתר, הגדרות וגיבוי, תזכורות במייל."}</p></div></body></html>`;
 }
 const b64s = s => { const b = te.encode(s); let o = ""; for (let i = 0; i < b.length; i += 0x8000) o += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(o) };
 async function relaySend(env, email, m, strict) {
   const day = new Date().toISOString().slice(0, 10), ck = "rc:" + day, n = +(await sget(env, ck) || 0);
   if (n >= 95) { if (strict) fail(429, "האתר שלח היום את מכסת המיילים היומית. אפשר לנסות מחר."); return false }
   await sput(env, ck, String(n + 1), 2 * 86400);
-  let r; try { r = await fetch(env.MAIL_RELAY_URL, { method: "POST", headers: { "content-type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: env.MAIL_RELAY_KEY, to: email, subject: m.t, html: mailHtml(m, "https://nihul-avodot.chemed.workers.dev", true) }), redirect: "follow" }) } catch (e) { r = null }
+  let r; try { r = await fetch(env.MAIL_RELAY_URL, { method: "POST", headers: { "content-type": "text/plain;charset=utf-8" }, body: JSON.stringify({ key: env.MAIL_RELAY_KEY, to: email, replyTo: m.r || "", subject: m.t, html: mailHtml(m, "https://nihul-avodot.chemed.workers.dev", true) }), redirect: "follow" }) } catch (e) { r = null }
   const o = r ? await r.json().catch(() => ({})) : {};
   if (!o.ok) { console.error("relay", r && r.status, JSON.stringify(o).slice(0, 200)); if (strict) fail(502, "שליחת המייל לא הצליחה. נסו שוב מאוחר יותר."); return false }
   return true;
@@ -426,7 +461,10 @@ async function mailSend(env, email, m, strict) {
   const tr = await fetch((env.GOOGLE_TOKEN_URL || "https://oauth2.googleapis.com/token"), { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, refresh_token: await unseal(env, enc), grant_type: "refresh_token" }) });
   const tk = await tr.json().catch(() => ({}));
   if (!tr.ok || !tk.access_token) { if (tk.error === "invalid_grant") { await sdel(env, "gm:" + email); await sdel(env, "mp:" + email) } if (strict) fail(400, "Google לא אישר את השליחה. כנראה ההרשאה בוטלה, וצריך לחבר מחדש."); return false }
-  const raw = [`From: =?UTF-8?B?${b64s("ניהול עבודות")}?= <${email}>`, `To: <${email}>`, `Subject: =?UTF-8?B?${b64s(m.t)}?=`, "MIME-Version: 1.0", "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", b64s(mailHtml(m, "https://nihul-avodot.chemed.workers.dev")).replace(/.{76}/g, "$&\r\n")].join("\r\n");
+  const wrap = x => x.replace(/.{76}/g, "$&\r\n"), hdr = [`From: =?UTF-8?B?${b64s("ניהול עבודות")}?= <${email}>`, `To: <${email}>`, ...(m.r && /^[^@\s<>]+@[^@\s<>]+$/.test(m.r) ? [`Reply-To: <${m.r}>`] : []), `Subject: =?UTF-8?B?${b64s(m.t)}?=`, "MIME-Version: 1.0"], html = wrap(b64s(mailHtml(m, "https://nihul-avodot.chemed.workers.dev")));
+  let raw;
+  if (m.att && m.att.length) { const bd = "nb" + rnd(16); raw = [...hdr, `Content-Type: multipart/mixed; boundary="${bd}"`, "", `--${bd}`, "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", html, ...m.att.flatMap(a => [`--${bd}`, `Content-Type: ${a.mime}; name="${a.n}"`, `Content-Disposition: attachment; filename="${a.n}"`, "Content-Transfer-Encoding: base64", "", wrap(a.b64)]), `--${bd}--`, ""].join("\r\n") }
+  else raw = [...hdr, "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "", html].join("\r\n");
   const r = await fetch((env.GMAIL_SEND_URL || "https://gmail.googleapis.com/gmail/v1/users/me/messages/send"), { method: "POST", headers: { authorization: "Bearer " + tk.access_token, "content-type": "application/json" }, body: JSON.stringify({ raw: b64u(te.encode(raw)) }) });
   if (!r.ok) { console.error("gmail", r.status, await r.text()); if (strict) fail(502, "השליחה דרך Gmail לא הצליחה. נסו שוב מאוחר יותר."); return false }
   return true;
