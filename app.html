@@ -146,6 +146,8 @@ input.ai,select.ai,textarea.ai{background:#fff6d6;border-color:#d9a634}
 @media(max-width:760px){.shrow{grid-template-columns:1fr auto}.shrow b{grid-column:1/-1}}
 
 .qbox{display:grid;gap:4px;min-width:170px}.qbox label{display:flex;gap:6px;align-items:center;justify-content:space-between;font-size:13px}.qbox select{min-width:0;padding:3px 4px}
+
+.mailwarn{display:block;margin-top:10px;padding:10px 12px;border-inline-start:4px solid var(--ye,#f5d800);background:var(--yes,#fff9cc);color:var(--ink,#1d1d1b);line-height:1.6}
 /* ===== "בית דפוס" theme layer: paper, ink and the four process colours. Remove this file to return to the previous look. ===== */
 @font-face{font-family:"IBM Plex Sans Hebrew";src:url(/a/plex-regular.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"IBM Plex Sans Hebrew";src:url(/a/plex-semibold.woff2) format("woff2");font-weight:500 600;font-display:swap}
@@ -1132,6 +1134,7 @@ async function mailStatus(){const st=$('#mailst'),bt=$('#mailb');if(!st)return;l
   st.innerHTML=r.site?'<b>פועל.</b> המיילים שסימנת יגיעו אל '+esc(ME&&ME.email||'הכתובת שלך')+'.':'כבוי.';
   bt.innerHTML=r.site?B('mailtest','שליחת מייל ניסיון','s')+B('mailsiteoff','כיבוי','s'):B('mailsiteon','הפעלת תזכורות במייל','p');if(mailOn)syncMail(true);return}
  if(!r.ready&&!r.on){st.textContent='שליחת מיילים עוד לא הופעלה באתר.';bt.innerHTML='';return}
+ if(intro)intro.innerHTML='המיילים נשלחים מתיבת ה-Gmail האישית שלך אל עצמך, ובשם השולח יופיע <b>ניהול עבודות</b>. האתר מקבל הרשאה לשליחה בלבד, ולא יכול לקרוא את המיילים שלך. בשבת ובחג לא נשלחים מיילים.'+(r.on?'':'<span class="mailwarn"><b>חשוב לדעת לפני החיבור:</b> במהלך החיבור Google יציג מסך <b>"Google לא אימת את האפליקציה הזו"</b>. זה קורה כי האתר עדיין לא עבר את תהליך האישור של Google, ולא בגלל בעיה כלשהי. כדי להמשיך לוחצים <b>"מתקדם"</b> ואז על הקישור <b>"פתיחת chemed.workers.dev (לא בטוחה)"</b>, ומסמנים את האישור לשליחת מיילים.<br>אנחנו עובדים על פתרון שבו המיילים יגיעו מכתובת של ניהול עבודות, בלי המסך הזה ובלי צורך בחיבור.</span>');
  st.innerHTML=r.on?'<b>מחובר.</b> המיילים שסימנת יישלחו מהתיבה שלך אל עצמך.':'לא מחובר.';
  bt.innerHTML=r.on?B('mailtest','שליחת מייל ניסיון','s')+B('mailoff','ניתוק','s'):B('mailon','חיבור המייל שלי','p');if(r.on)syncMail(true)}
 async function syncMail(force){if(!force&&!mailOn)return;const j=JSON.stringify(mailPlan());if(j===mpLast)return;try{await POST('mail/plan',{plan:JSON.parse(j)});mpLast=j}catch(e){}}
