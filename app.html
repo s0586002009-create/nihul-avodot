@@ -420,7 +420,7 @@ body.land{display:block;background:#f3f4f1;color:#1d1d1b;font:17px/1.6 "IBM Plex
 <nav class="side" aria-label="ניווט"><div class="brand">ניהול עבודות<small>ומשימות</small></div><div id="nav" style="display:contents"></div></nav>
 <div class="wrap"><header class="top"><button class="btn p" data-act="addmenu">+ חדש</button><div class="srch"><input id="gs" type="search" placeholder="חיפוש בכל המערכת (Ctrl+K)" aria-label="חיפוש בכל המערכת" autocomplete="off"><div class="res" hidden></div></div><span class="gap"></span><span id="sync" class="sync" hidden></span><button class="btn bell" id="bell" data-act="bell" aria-label="התראות"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg><i hidden></i></button><button class="btn" id="undo" data-act="undo">ביטול פעולה</button></header><main></main></div>
 <div id="toast" class="toast" role="status" hidden></div><input type="file" id="file" hidden><input type="file" id="files" multiple accept=".pdf,image/png,image/jpeg,image/webp,image/gif" hidden><img id="pr" alt="">
-<script>window.NIHUL_BUILD='1798533363';window.NIHUL_WEB=true;(()=>{const mk=(ok,no)=>new Proxy({},{get:(_,k)=>k==='withSuccessHandler'?f=>mk(f,no):k==='withFailureHandler'?f=>mk(ok,f):(...a)=>{window.__webcall(k,a).then(r=>ok&&ok(r),e=>no&&no(e))}});window.google={script:{run:mk()}}})()</script><script>'use strict';
+<script>window.NIHUL_BUILD='1798533521';window.NIHUL_WEB=true;(()=>{const mk=(ok,no)=>new Proxy({},{get:(_,k)=>k==='withSuccessHandler'?f=>mk(f,no):k==='withFailureHandler'?f=>mk(ok,f):(...a)=>{window.__webcall(k,a).then(r=>ok&&ok(r),e=>no&&no(e))}});window.google={script:{run:mk()}}})()</script><script>'use strict';
 const WEB=!!window.NIHUL_WEB;
 const G=typeof google==='object'&&!!(google&&google.script&&google.script.run);
 const KEY='nihul-avodot-v1';
@@ -1258,7 +1258,7 @@ Object.assign(A,{testmail:()=>{toast('שולח…');run('api_testMail').then(m=>
 window.addEventListener('beforeunload',e=>{if(G&&(dirty||busy)){e.preventDefault();e.returnValue=''}});
 async function boot(){
  if(!G){load();render();if(!saveErr&&db.trash.length){const keep=new Set(db.receipts.map(r=>r.file));try{for(const i of db.trash)if(!keep.has(i))await FS.del(i);db.trash=[];save()}catch(_){}}navigator.storage?.persist?.().catch(()=>{});return}
- $('#nav').innerHTML='';$('main').innerHTML='<div class="panel empty"><h2>טוען את הנתונים מהדרייב…</h2></div>';
+ $('#nav').innerHTML='';$('main').innerHTML=`<div class="panel empty"><h2>${WEB?'טוען את הנתונים…':'טוען את הנתונים מהדרייב…'}</h2></div>`;
  try{info=await run('api_load');rev=info.rev;if(info.data)db=norm(JSON.parse(info.data))}
  catch(e){$('main').innerHTML=`<div class="panel empty"><h2>הנתונים לא נטענו</h2><p>${esc(e&&e.message||e)}</p><p style="margin-top:10px">${WEB?'כדאי לרענן את הדף (F5) ולבדוק את החיבור לאינטרנט.':'כדאי לרענן את הדף (F5). אם זה חוזר, בודקים שהדפדפן מחובר רק לחשבון הגוגל של המערכת.'}</p></div>`;return}
  const ch=restDays();render();if(ch)save();
